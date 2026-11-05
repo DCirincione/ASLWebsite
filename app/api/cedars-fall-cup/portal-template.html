@@ -1,0 +1,1633 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+  <script>
+// Apply the site's saved theme before the tournament content is painted.
+(function () {
+  const key = 'asl-accessibility-settings';
+  function savedTheme() {
+    try { return JSON.parse(localStorage.getItem(key) || '{}').theme === 'dark' ? 'dark' : 'light'; }
+    catch (error) { return 'light'; }
+  }
+  let theme = savedTheme();
+  try {
+    if (window.parent !== window) {
+      const parentTheme = window.parent.document.documentElement.dataset.theme;
+      if (parentTheme === 'light' || parentTheme === 'dark') theme = parentTheme;
+    }
+  } catch (error) { /* Use the saved setting when the parent cannot be read. */ }
+  document.documentElement.dataset.theme = theme;
+  window.addEventListener('message', event => {
+    if (event.source !== window.parent || event.origin !== window.location.origin) return;
+    if (event.data?.type === 'cedars-cup:theme' && ['light', 'dark'].includes(event.data.theme)) {
+      document.documentElement.dataset.theme = event.data.theme;
+    }
+  });
+  window.addEventListener('storage', event => {
+    if (event.key === key || event.key === null) document.documentElement.dataset.theme = savedTheme();
+  });
+})();
+  </script>
+  <link rel="icon" href="/cedars-cup/30bb89badaaadfea.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+/* Fall Cedars Cup — styles matched to aldrichsports.com
+   (Anton display type, Inter body, navy #0B1224, orange gradient, 12px radii) */
+
+:root {
+  --navy: #0b1224;
+  --navy-2: #111827;
+  --navy-3: #1c2640;
+  --ink: #0b1224;
+  --ink-2: #334155;
+  --muted: #64748b;
+  --line: #e2e8f0;
+  --bg: #f8fafc;
+  --card: #ffffff;
+  --orange: #e95d2a;
+  --orange-2: #f58142;
+  --grad: linear-gradient(135deg, #e95d2a, #f06f3a);
+  --grad-wide: linear-gradient(90deg, rgba(233, 93, 42, .98), rgba(245, 129, 66, .94));
+  --green: #1f4d2c;
+  --under: #c2410c;
+  --over: #1e3a8a;
+  --gold: #f5b301;
+  --silver: #9aa6b8;
+  --bronze: #c47a3a;
+  --radius: 12px;
+  --shadow: 0 10px 24px rgba(9, 16, 30, .12);
+  --shadow-lg: 0 18px 48px rgba(4, 12, 24, .22);
+  --display: 'Anton', Impact, 'Arial Narrow Bold', sans-serif;
+  --body: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  font-family: var(--body);
+  color: var(--ink);
+  background: var(--bg);
+  line-height: 1.45;
+  padding-bottom: calc(76px + env(safe-area-inset-bottom));
+}
+img { max-width: 100%; display: block; }
+button, input, select, textarea { font: inherit; color: inherit; }
+a { color: inherit; }
+.wrap { max-width: 1100px; margin: 0 auto; padding: 0 16px; }
+.hidden { display: none !important; }
+
+/* ---------- Header ---------- */
+.cup-header {
+  background:
+    radial-gradient(1200px 400px at 85% -10%, rgba(233, 93, 42, .35), transparent 60%),
+    radial-gradient(700px 300px at -10% 120%, rgba(31, 77, 44, .45), transparent 60%),
+    var(--navy);
+  color: #fff;
+  padding: 18px 0 22px;
+  position: relative;
+  overflow: hidden;
+}
+.brand-row { display: flex; align-items: center; gap: 14px; }
+.brand-row .logo-aldrich { height: 72px; width: auto; }
+.brand-row .x { font-family: var(--display); font-size: 24px; color: var(--orange-2); }
+.brand-row .logo-tapdin { height: 46px; width: auto; }
+.brand-row .back-link {
+  margin-left: auto; font-size: 13px; font-weight: 700; text-decoration: none;
+  padding: 8px 12px; border-radius: var(--radius); background: rgba(255, 255, 255, .1);
+}
+.eyebrow {
+  display: inline-block; margin-top: 16px; font-size: 11px; font-weight: 800; letter-spacing: 1.5px;
+  text-transform: uppercase; padding: 6px 10px; border-radius: 999px; background: var(--grad-wide);
+}
+.cup-title {
+  font-family: var(--display); font-weight: 400; text-transform: uppercase; letter-spacing: -1px;
+  font-size: clamp(40px, 11vw, 84px); line-height: .95; margin: 10px 0 6px;
+}
+.cup-title .accent { color: var(--orange-2); }
+.cup-sub { margin: 0; font-weight: 600; color: #cbd5e1; font-size: 15px; }
+.status-pill {
+  display: inline-flex; align-items: center; gap: 8px; margin-top: 14px; font-weight: 700; font-size: 14px;
+  padding: 8px 12px; border-radius: var(--radius); background: rgba(255, 255, 255, .1);
+}
+.live-dot { width: 10px; height: 10px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 0 rgba(34, 197, 94, .7); animation: pulse 2s infinite; }
+.live-dot.off { background: #f59e0b; animation: none; }
+@keyframes pulse { 70% { box-shadow: 0 0 0 10px rgba(34, 197, 94, 0); } 100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); } }
+.demo-banner { background: #fef3c7; color: #78350f; font-size: 13px; font-weight: 600; text-align: center; padding: 8px 16px; }
+
+/* ---------- Nav (bottom bar on phones, tabs on desktop) ---------- */
+.tabs {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  background: var(--tabs-bg, rgba(255, 255, 255, .97)); border-top: 1px solid var(--line);
+  padding-bottom: env(safe-area-inset-bottom);
+  backdrop-filter: blur(8px);
+}
+.tabs a {
+  display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 9px 4px 10px;
+  text-decoration: none; font-size: 12px; font-weight: 700; color: var(--muted);
+}
+.tabs a svg { width: 24px; height: 24px; }
+.tabs a.active { color: var(--orange); }
+@media (min-width: 760px) {
+  body { padding-bottom: 0; }
+  .tabs {
+    position: sticky; top: 0; bottom: auto; display: flex; justify-content: center; gap: 6px;
+    border-top: 0; border-bottom: 1px solid var(--line); padding: 8px 16px;
+  }
+  .tabs a { flex-direction: row; gap: 8px; font-size: 16px; padding: 10px 16px; border-radius: var(--radius); }
+  .tabs a svg { width: 20px; height: 20px; }
+  .tabs a.active { background: var(--active-tab-bg, rgba(233, 93, 42, .1)); }
+}
+
+/* ---------- Sections & cards ---------- */
+main { padding: 20px 0 32px; }
+.section-kicker { font-size: 12px; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; color: var(--orange); margin: 0; }
+.section-title { font-size: clamp(24px, 6vw, 31px); font-weight: 800; letter-spacing: -.6px; margin: 2px 0 6px; }
+.section-lead { color: var(--ink-2); margin: 0 0 16px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+.card-pad { padding: 16px; }
+.notice {
+  border-radius: var(--radius); padding: 14px 16px; font-weight: 600; background: var(--card);
+  border: 1px dashed var(--line); color: var(--ink-2); text-align: center;
+}
+
+/* ---------- Buttons ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px;
+  padding: 12px 18px; border-radius: var(--radius); border: 1px solid transparent; font-weight: 700; font-size: 16px;
+  text-decoration: none; cursor: pointer; background: var(--card); color: var(--ink); border-color: var(--line);
+  transition: transform .08s ease, box-shadow .15s ease;
+}
+.btn:active { transform: scale(.98); }
+.btn-primary { background: var(--grad); color: #fff; border-color: transparent; box-shadow: 0 16px 36px rgba(5, 10, 20, .18); }
+.btn-dark { background: var(--navy-2); color: #fff; border-color: transparent; }
+.btn-danger { background: #b91c1c; color: #fff; border-color: transparent; }
+.btn-block { width: 100%; }
+.btn[disabled] { opacity: .5; cursor: not-allowed; }
+.btn-sm { min-height: 38px; padding: 8px 12px; font-size: 14px; }
+
+.input {
+  width: 100%; min-height: 52px; padding: 12px 14px; border-radius: var(--radius);
+  border: 1.5px solid var(--line); background: var(--card); font-size: 17px;
+}
+.input::placeholder { color: var(--muted); opacity: 1; }
+.input:focus { outline: none; border-color: var(--orange); box-shadow: 0 0 0 3px rgba(233, 93, 42, .18); }
+label.field { display: block; font-weight: 700; font-size: 14px; margin-bottom: 6px; }
+
+/* ---------- Leaderboard ---------- */
+.ctp-banner {
+  display: flex; align-items: center; gap: 12px; padding: 12px 16px; margin-bottom: 14px;
+  border-radius: var(--radius); background: var(--navy); color: #fff; font-weight: 700;
+}
+.ctp-banner .flag { font-size: 24px; }
+.ctp-banner small { display: block; font-size: 11px; letter-spacing: 1.4px; text-transform: uppercase; color: var(--orange-2); }
+
+.board { overflow: hidden; }
+.board-head, .board-row {
+  display: grid; align-items: center;
+  grid-template-columns: 52px 1fr 58px 64px;
+  gap: 8px; padding: 0 12px;
+}
+.board-head {
+  background: var(--navy); color: #cbd5e1; font-size: 11px; font-weight: 800; letter-spacing: 1.2px;
+  text-transform: uppercase; min-height: 38px;
+}
+.board-row { min-height: 66px; border-top: 1px solid var(--line); background: var(--card); transition: background .6s ease; }
+.board-row.flash { background: var(--flash-bg, #fff4ec); }
+.col-num { text-align: center; }
+.col-rounds { display: none; }
+.pos { display: flex; align-items: center; justify-content: center; gap: 2px; font-weight: 800; font-size: 17px; }
+.pos .medal {
+  width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: 15px;
+}
+.top1 .medal { background: linear-gradient(135deg, #f8c93a, #d99a00); }
+.top2 .medal { background: linear-gradient(135deg, #c7d0dc, #8492a6); }
+.top3 .medal { background: linear-gradient(135deg, #e0a06a, #a95f25); }
+.board-row.top1 { background: linear-gradient(90deg, rgba(245, 179, 1, .14), var(--card) 55%); }
+.board-row.top2 { background: linear-gradient(90deg, rgba(154, 166, 184, .16), var(--card) 55%); }
+.board-row.top3 { background: linear-gradient(90deg, rgba(196, 122, 58, .14), var(--card) 55%); }
+.move { width: 14px; font-size: 12px; line-height: 1; }
+.move.up { color: #16a34a; }
+.move.down { color: #dc2626; }
+.team-name { font-weight: 800; font-size: 16px; line-height: 1.15; overflow-wrap: anywhere; }
+.team-players { font-size: 13px; color: var(--muted); margin-top: 2px; overflow-wrap: anywhere; }
+.thru { font-weight: 700; font-size: 15px; color: var(--ink-2); }
+.thru small { display: block; font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; }
+.topar { font-family: var(--display); font-size: 28px; line-height: 1; text-align: center; }
+.topar.under { color: var(--under); }
+.topar.over { color: var(--over); }
+.topar small { display: block; font-family: var(--body); font-size: 11px; font-weight: 700; color: var(--muted); margin-top: 2px; }
+
+@media (min-width: 760px) {
+  .board-head, .board-row { grid-template-columns: 70px 1fr 200px 90px 100px 110px; padding: 0 20px; }
+  .col-rounds { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; font-weight: 700; color: var(--ink-2); }
+  .col-total { display: block !important; }
+  .team-name { font-size: 18px; }
+}
+.col-total { display: none; text-align: center; font-weight: 800; font-size: 20px; }
+.col-rounds .cur { color: var(--orange); }
+
+.board-foot { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 12px; font-size: 13px; color: var(--muted); }
+.board-foot a { font-weight: 700; color: var(--orange); }
+
+/* TV mode (#tv): fills a clubhouse screen */
+body.tv { background: var(--navy); padding: 0; }
+body.tv .tabs, body.tv .site-footer, body.tv .cup-header, body.tv .demo-banner, body.tv .board-foot { display: none; }
+body.tv main { padding: 1.2vh 0; }
+body.tv .wrap { max-width: none; padding: 0 2vw; }
+body.tv .tv-head { display: flex !important; }
+.tv-head { display: none; align-items: center; gap: 1.6vw; color: #fff; margin-bottom: 1.2vh; }
+.tv-head .aldrich { height: 9vh; width: auto; }
+.tv-head .x { font-family: var(--display); font-size: 3vh; color: var(--orange-2); }
+.tv-head .tapdin { height: 5.5vh; width: auto; }
+.tv-title { margin-left: 1vw; }
+.tv-head h1 { font-family: var(--display); font-weight: 400; text-transform: uppercase; font-size: 5.6vh; margin: 0; line-height: 1; }
+.tv-head .meta { font-weight: 700; font-size: 1.9vh; color: #cbd5e1; margin-top: .4vh; }
+.tv-head .sponsors-mini { margin-left: auto; text-align: center; }
+.tv-head .sponsors-mini small { display: block; font-size: 1.2vh; font-weight: 800; letter-spacing: .15em; text-transform: uppercase; color: #94a3b8; margin-bottom: .5vh; }
+.tv-head .sponsors-mini div { display: flex; gap: .8vw; }
+.tv-head .sponsor { width: 13vh; height: 6.5vh; }
+body.tv .board { border: 0; box-shadow: none; }
+body.tv .board-head, body.tv .board-row { grid-template-columns: 7vw 1fr 22vw 9vw 10vw 10vw; padding: 0 1.5vw; }
+body.tv .board-head { font-size: 1.5vh; min-height: 3.6vh; background: var(--navy-3); }
+body.tv .board-row { min-height: 0; height: 4.55vh; }
+body.tv .team-name { font-size: 2.3vh; display: inline; }
+body.tv .team-players { font-size: 1.7vh; display: inline; margin-left: 1vw; }
+body.tv .topar { font-size: 3.4vh; }
+body.tv .topar small { display: none; }
+body.tv .pos { font-size: 2.2vh; }
+body.tv .pos .move { width: 1.5vh; flex-shrink: 0; font-size: 1.5vh; }
+body.tv .pos .medal { width: 3.6vh; height: 3.6vh; font-size: 1.8vh; }
+body.tv .col-rounds, body.tv .col-total { display: grid; font-size: 2vh; }
+body.tv .col-total { display: block !important; font-size: 2.4vh; }
+body.tv .thru { font-size: 2vh; }
+body.tv .thru small { display: none; }
+body.tv .ctp-banner { font-size: 2vh; margin-bottom: 1vh; padding: .8vh 1.5vw; }
+.tv-controls { display: none; }
+body.tv .tv-controls {
+  display: flex; align-items: center; gap: 10px;
+  position: fixed; right: 16px; bottom: 16px; z-index: 70;
+  max-width: calc(100% - 32px);
+  transition: opacity .2s ease;
+}
+.tv-fullscreen-button {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 10px 14px; border: 1px solid #64748b; border-radius: 10px;
+  background: rgba(11, 18, 36, .95); color: #fff; cursor: pointer;
+  font-size: 14px; font-weight: 700; white-space: nowrap;
+}
+.tv-fullscreen-button svg { width: 20px; height: 20px; }
+.tv-fullscreen-button:focus-visible { outline: 3px solid var(--orange-2); outline-offset: 3px; }
+.tv-fullscreen-message { max-width: 340px; margin: 0; padding: 8px; background: var(--navy); color: #fff; font-size: 13px; }
+.tv-fullscreen-message:empty { display: none; }
+body.tv-fullscreen.tv-controls-idle .tv-controls { opacity: 0; pointer-events: none; }
+body.tv-fullscreen.tv-controls-idle .tv-controls:focus-within { opacity: 1; pointer-events: auto; }
+@media print { .tv-controls { display: none !important; } }
+
+/* ---------- Pairings ---------- */
+.round-switch { display: flex; gap: 8px; margin-bottom: 12px; overflow-x: auto; }
+.round-switch button {
+  flex: 0 0 auto; min-height: 44px; padding: 8px 14px; border-radius: 999px; border: 1.5px solid var(--line);
+  background: var(--card); font-weight: 700; cursor: pointer;
+}
+.round-switch button.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+.round-info { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 14px; padding: 8px 12px; border-radius: var(--radius); background: var(--card); border: 1px solid var(--line); }
+.chip.orange { background: var(--grad); color: #fff; border-color: transparent; }
+.search-box { position: relative; margin-bottom: 14px; }
+.search-box svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 20px; color: var(--muted); }
+.search-box .input { padding-left: 44px; }
+.found {
+  border-radius: var(--radius); background: var(--navy); color: #fff; padding: 16px; margin-bottom: 14px; box-shadow: var(--shadow-lg);
+}
+.found .big { font-family: var(--display); font-size: 40px; line-height: 1; text-transform: uppercase; }
+.found .big span { color: var(--orange-2); }
+.found .teams { margin-top: 8px; font-weight: 600; color: #cbd5e1; }
+.groups { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+@media (min-width: 760px) { .groups { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.group-card { padding: 14px 16px; display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 12px; align-items: center; }
+.group-card > div { min-width: 0; overflow-wrap: anywhere; }
+.group-card.match { outline: 3px solid var(--orange); }
+.hole-badge {
+  width: 64px; height: 64px; border-radius: 14px; background: var(--grad); color: #fff; display: grid; place-items: center; text-align: center;
+}
+.hole-badge > div { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.hole-badge b { font-family: var(--display); font-size: 32px; line-height: 1; font-weight: 400; }
+.hole-badge small { font-size: 10px; line-height: 1; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; }
+.group-card .g-label { font-size: 12px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+.group-card .g-team { font-weight: 800; margin-top: 2px; }
+.group-card .g-team span { display: block; font-weight: 500; font-size: 13px; color: var(--muted); }
+mark { background: var(--mark-bg, #fde68a); color: var(--mark-ink, inherit); border-radius: 3px; padding: 0 2px; }
+
+/* ---------- Score entry ---------- */
+.team-pick { display: grid; gap: 8px; }
+@media (min-width: 760px) { .team-pick { grid-template-columns: repeat(2, 1fr); } }
+.team-pick button {
+  text-align: left; padding: 14px 16px; min-height: 64px; border-radius: var(--radius); border: 1px solid var(--line);
+  background: var(--card); cursor: pointer; box-shadow: var(--shadow);
+}
+.team-pick button b { display: block; font-size: 17px; }
+.team-pick button span { font-size: 13px; color: var(--muted); }
+.pin-wrap { max-width: 360px; min-width: 0; margin: 0 auto; text-align: center; overflow-wrap: anywhere; }
+.pin-dots { display: flex; justify-content: center; gap: 14px; margin: 18px 0; }
+.pin-dots i { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--ink); }
+.pin-dots i.on { background: var(--ink); }
+.pin-dots.shake { animation: shake .35s; }
+@keyframes shake { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+.keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.keypad button {
+  min-height: 64px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); font-size: 26px; font-weight: 800;
+  cursor: pointer; box-shadow: var(--shadow);
+}
+.keypad button.ghost { background: transparent; box-shadow: none; border-color: transparent; font-size: 15px; color: var(--muted); }
+.pin-error { color: var(--error, #b91c1c); font-weight: 700; min-height: 24px; }
+
+.entry-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+.entry-head h2 { margin: 0; font-size: 22px; }
+.entry-head p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+.hole-strip { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 5px; margin-bottom: 14px; }
+.hole-strip button {
+  border: 1.5px solid var(--line); background: var(--card); border-radius: 10px; padding: 6px 0; cursor: pointer; min-height: 54px;
+}
+.hole-strip button small { display: block; font-size: 10px; font-weight: 700; color: var(--muted); }
+.hole-strip button b { font-size: 18px; }
+.hole-strip button.done { background: var(--done-bg, #ecfdf5); border-color: var(--done-line, #86efac); }
+.hole-strip button.current { border-color: var(--orange); box-shadow: 0 0 0 3px rgba(233, 93, 42, .2); }
+.stepper-card { padding: 18px 16px; text-align: center; }
+.stepper-card .hole-label { font-family: var(--display); font-size: 44px; text-transform: uppercase; line-height: 1; }
+.stepper-card .hole-label span { color: var(--orange); }
+.stepper-card .meta { color: var(--muted); font-weight: 600; margin-top: 4px; }
+.stepper { display: grid; grid-template-columns: 88px 1fr 88px; align-items: center; gap: 10px; margin: 18px 0; }
+.stepper button {
+  height: 88px; border-radius: 22px; border: 0; font-size: 44px; font-weight: 800; cursor: pointer; color: #fff; background: var(--navy-2);
+  touch-action: manipulation;
+}
+.stepper button.plus { background: var(--grad); }
+.stepper .value { font-family: var(--display); font-size: 96px; line-height: 1; }
+.stepper .rel { font-weight: 800; font-size: 15px; color: var(--muted); min-height: 20px; }
+.save-state { min-height: 22px; margin-top: 10px; font-weight: 700; font-size: 14px; }
+.save-state.ok { color: var(--success, #15803d); }
+.save-state.err { color: var(--error, #b91c1c); }
+.save-state.wait { color: var(--wait, #b45309); }
+.round-summary { display: flex; justify-content: space-around; margin-top: 14px; text-align: center; }
+.round-summary b { display: block; font-family: var(--display); font-size: 30px; font-weight: 400; }
+.round-summary span { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .8px; }
+
+/* ---------- Rules ---------- */
+.rules { display: grid; gap: 12px; }
+@media (min-width: 760px) { .rules { grid-template-columns: repeat(2, 1fr); } }
+.rule h3 { margin: 0 0 6px; font-size: 19px; display: flex; gap: 10px; align-items: center; }
+.rule h3 .num { width: 30px; height: 30px; border-radius: 9px; background: var(--grad); color: #fff; display: grid; place-items: center; font-size: 15px; flex: none; }
+.rule p, .rule li { color: var(--ink-2); margin: 6px 0; }
+.rule ul { padding-left: 20px; margin: 6px 0; }
+.format-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+.format-strip div { background: var(--navy); color: #fff; border-radius: var(--radius); padding: 12px; text-align: center; }
+.format-strip b { display: block; font-family: var(--display); font-weight: 400; font-size: 26px; text-transform: uppercase; color: var(--orange-2); }
+.format-strip span { font-size: 13px; font-weight: 700; }
+
+/* ---------- Sponsors & footer ---------- */
+.sponsors { margin-top: 28px; padding: 18px 16px 20px; border-radius: var(--radius); background: var(--navy); text-align: center; }
+.sponsors h3 { margin: 0 0 12px; font-size: 12px; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; color: #94a3b8; }
+.sponsor-row { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+.sponsor-row .sponsor { border: 2px solid #fff; }
+/* Each tile is filled with the logo's own background colour so the logo sits edge to edge */
+.sponsor { display: block; width: 140px; height: 76px; border-radius: 10px; overflow: hidden; }
+.sponsor img { width: 100%; height: 100%; object-fit: contain; }
+.sponsor:focus-visible { outline: 3px solid var(--orange-2); outline-offset: 4px; }
+@media (min-width: 760px) { .sponsor { width: 180px; height: 96px; } }
+.sponsor.primavera { background: #e53526; }
+.sponsor.blacksheep { background: #000; }
+.site-footer { background: var(--bg); border-top: 1px solid var(--line); margin-top: 32px; padding: 24px 0; text-align: center; color: var(--navy-2); }
+.site-footer img { height: 56px; width: auto; margin: 0 auto 10px; }
+.site-footer p { margin: 4px 0; font-weight: 700; }
+.site-footer a { color: var(--orange); font-weight: 800; text-decoration: none; }
+.site-footer small { color: var(--muted); }
+
+/* ---------- Admin ---------- */
+.admin-grid { display: grid; gap: 14px; }
+.admin-grid .card h2 { margin: 0 0 4px; font-size: 20px; }
+.admin-grid .card .hint { color: var(--muted); font-size: 14px; margin: 0 0 12px; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.row > .grow { flex: 1 1 200px; }
+textarea.input { min-height: 180px; font-family: ui-monospace, Menlo, monospace; font-size: 14px; }
+.table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.table th, .table td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.table th { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+.table input.input { min-height: 38px; padding: 6px 8px; font-size: 14px; }
+.table-scroll { overflow-x: auto; }
+.pin { font-family: ui-monospace, Menlo, monospace; font-weight: 800; font-size: 18px; letter-spacing: 2px; }
+.score-grid { display: grid; grid-template-columns: repeat(9, 1fr); gap: 6px; }
+.score-grid label { font-size: 11px; font-weight: 700; color: var(--muted); text-align: center; display: block; }
+.score-grid input { text-align: center; padding: 8px 2px; min-height: 46px; }
+.badge { display: inline-block; font-size: 12px; font-weight: 800; padding: 3px 8px; border-radius: 999px; background: #e2e8f0; }
+.badge.warn { background: #fef3c7; color: #92400e; }
+.badge.good { background: #dcfce7; color: #166534; }
+.toast {
+  position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 50; background: var(--navy); color: #fff;
+  padding: 12px 18px; border-radius: var(--radius); font-weight: 700; box-shadow: var(--shadow-lg); max-width: calc(100% - 32px);
+}
+.toast.err { background: #b91c1c; }
+
+@media print {
+  body { background: #fff; padding: 0; }
+  .no-print, .tabs, .cup-header, .site-footer, .demo-banner { display: none !important; }
+  .print-only { display: block !important; }
+}
+.print-only { display: none; }
+.pin-sheet { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.pin-slip { border: 2px dashed #94a3b8; border-radius: 12px; padding: 14px; break-inside: avoid; }
+.pin-slip b { font-size: 18px; }
+.pin-slip .pin { font-size: 34px; display: block; margin-top: 6px; }
+
+/* Compact header on the score-entry tab so the stepper and Save fit on one phone screen */
+body.compact .cup-header { padding: 10px 0; }
+body.compact .cup-header .eyebrow,
+body.compact .cup-header .cup-sub,
+body.compact .cup-header .status-pill,
+body.compact .cup-header .back-link { display: none; }
+body.compact .brand-row .logo-aldrich { height: 40px; }
+body.compact .brand-row .logo-tapdin { height: 28px; }
+body.compact .brand-row .x { font-size: 18px; }
+body.compact .cup-title { font-size: 30px; margin: 0 0 0 auto; }
+body.compact .cup-header .wrap { display: flex; align-items: center; }
+body.compact main { padding-top: 12px; }
+body.compact .stepper-card { padding-top: 12px; }
+body.compact .stepper { margin: 10px 0; }
+body.tv .section-kicker, body.tv .section-title, body.tv .section-lead, body.tv #partners { display: none; }
+body.tv .board-row { height: 4.3vh; }
+body.tv { overflow: hidden; }
+.row > .btn { max-width: 100%; white-space: normal; text-align: center; }
+@media (max-width: 600px) { #advance-btn, #reopen-btn { flex: 1 1 100%; } }
+.dialog-backdrop { position: fixed; inset: 0; z-index: 60; background: rgba(11, 18, 36, .55); display: grid; place-items: center; padding: 16px; }
+.dialog { width: 100%; max-width: 440px; }
+.dialog #dialog-msg { margin: 0 0 12px; font-weight: 600; white-space: pre-line; }
+.ctp-note { margin-top: 10px; padding: 8px 12px; border-radius: var(--radius); background: #fff4ec; color: #9a3412; font-weight: 700; font-size: 14px; }
+body.tv .board-row { height: 4vh; }
+body.tv .tv-head .aldrich { height: 8vh; }
+body.tv .ctp-banner small { font-size: 1.2vh; }
+
+/* Keep phone layouts within the available width instead of clipping columns. */
+@media (max-width: 759px) {
+  body:not(.tv) main,
+  body:not(.tv) section,
+  body:not(.tv) .card,
+  body:not(.tv) .format-strip > div,
+  body:not(.tv) .board-row > span {
+    min-width: 0;
+  }
+  body:not(.tv) h1,
+  body:not(.tv) h2,
+  body:not(.tv) h3,
+  body:not(.tv) .found,
+  body:not(.tv) .team-pick button {
+    overflow-wrap: anywhere;
+  }
+  body:not(.tv) .brand-row { flex-wrap: wrap; gap: 10px; }
+  body:not(.tv) .brand-row .logo-aldrich { height: 56px; }
+  body:not(.tv) .brand-row .logo-tapdin { height: 34px; }
+  body:not(.tv) .brand-row .back-link { padding: 8px; font-size: 12px; }
+  body:not(.tv) .tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  body:not(.tv) .tabs a { min-width: 0; }
+  body:not(.tv) .round-switch {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible;
+  }
+  body:not(.tv) .round-switch button {
+    min-width: 0; width: 100%; padding: 8px 6px; font-size: 13px; white-space: normal;
+  }
+  body:not(.tv) .board-head,
+  body:not(.tv) .board-row {
+    grid-template-columns: 44px minmax(0, 1fr) 42px 48px; gap: 6px; padding: 0 8px;
+  }
+  body:not(.tv) .board-head { font-size: 10px; letter-spacing: .7px; }
+  body:not(.tv) .pos { font-size: 15px; }
+  body:not(.tv) .pos .medal { width: 26px; height: 26px; font-size: 12px; }
+  body:not(.tv) .move { width: 10px; flex-shrink: 0; font-size: 10px; }
+  body:not(.tv) .team-name { font-size: 15px; }
+  body:not(.tv) .team-players { font-size: 12px; line-height: 1.3; }
+  body:not(.tv) .thru { font-size: 13px; }
+  body:not(.tv) .topar { font-size: 24px; }
+  body:not(.tv) .entry-head { flex-wrap: wrap; }
+  body:not(.tv) .entry-head > div { flex: 1 1 180px; min-width: 0; overflow-wrap: anywhere; }
+  body:not(.tv) .entry-head > button { max-width: 100%; }
+  body:not(.tv) .stepper {
+    grid-template-columns: clamp(56px, 18vw, 76px) minmax(0, 1fr) clamp(56px, 18vw, 76px); gap: 8px;
+  }
+  body:not(.tv) .stepper button { height: clamp(64px, 18vw, 76px); font-size: 36px; border-radius: 18px; }
+  body:not(.tv) .stepper .value { font-size: clamp(64px, 20vw, 88px); }
+  body:not(.tv) .stepper .rel { font-size: 14px; overflow-wrap: anywhere; }
+  body.compact:not(.tv) .cup-header .wrap { flex-wrap: wrap; gap: 8px; }
+  body.compact:not(.tv) .brand-row { flex-wrap: nowrap; gap: 8px; }
+  body.compact:not(.tv) .brand-row .logo-aldrich { height: 40px; }
+  body.compact:not(.tv) .brand-row .logo-tapdin { height: 28px; }
+  body.compact:not(.tv) .cup-title { flex: 1 1 140px; min-width: 0; margin: 0; text-align: right; font-size: clamp(22px, 6vw, 30px); }
+}
+@media (max-width: 600px) {
+  body:not(.tv) .format-strip { grid-template-columns: minmax(0, 1fr); }
+  body:not(.tv) .format-strip > div {
+    display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content;
+    align-items: center; gap: 10px; padding: 12px;
+  }
+  body:not(.tv) .format-strip b { min-width: 0; font-size: 22px; overflow-wrap: anywhere; }
+  body:not(.tv) .format-strip span { font-size: 12px; }
+}
+@media (max-width: 480px) {
+  body:not(.tv) .hole-strip { gap: 3px; }
+  body:not(.tv) .hole-strip button { min-width: 0; }
+  body:not(.tv) .hole-strip button small { font-size: 9px; }
+  body:not(.tv) .hole-strip button b { font-size: 16px; }
+}
+
+/* The embedded portal follows the site's theme; TV retains its clubhouse palette. */
+@media screen {
+  html[data-theme="dark"] { color-scheme: dark; }
+  html[data-theme="dark"] body:not(.tv) {
+    --bg: #0b1224;
+    --card: #152136;
+    --ink: #e8edf7;
+    --ink-2: #cbd5e1;
+    --muted: #a6b4c8;
+    --line: #334155;
+    --orange: #fb923c;
+    --orange-2: #fdba74;
+    --under: #fb923c;
+    --over: #93c5fd;
+    --tabs-bg: rgba(15, 23, 42, .97);
+    --active-tab-bg: #3a281f;
+    --flash-bg: #3b2d21;
+    --mark-bg: #67521b;
+    --mark-ink: #fff0b3;
+    --done-bg: #12372c;
+    --done-line: #2e8b67;
+    --success: #4ade80;
+    --error: #f87171;
+    --wait: #fbbf24;
+    --shadow: none;
+    --shadow-lg: 0 18px 48px rgba(0, 0, 0, .35);
+  }
+  html[data-theme="dark"] body:not(.tv) .round-switch button.active {
+    background: #26354d; border-color: var(--orange); color: var(--ink);
+  }
+  html[data-theme="dark"] body:not(.tv) .btn-dark,
+  html[data-theme="dark"] body:not(.tv) .stepper button:not(.plus) {
+    background: #334155; color: #fff;
+  }
+  html[data-theme="dark"] body:not(.tv) .move.up { color: #4ade80; }
+  html[data-theme="dark"] body:not(.tv) .move.down { color: #f87171; }
+  html[data-theme="dark"] body:not(.tv) .format-strip div,
+  html[data-theme="dark"] body:not(.tv) .ctp-banner,
+  html[data-theme="dark"] body:not(.tv) .found {
+    border: 1px solid var(--line);
+  }
+  html[data-theme="dark"] body:not(.tv) .badge { background: #334155; }
+  html[data-theme="dark"] body:not(.tv) .badge.warn { background: #513b16; color: #fde68a; }
+  html[data-theme="dark"] body:not(.tv) .badge.good { background: #12372c; color: #86efac; }
+  html[data-theme="dark"] body:not(.tv) .ctp-note { background: #4a291c; color: #fed7aa; }
+}
+
+</style>
+  <title>Fall Cedars Cup | Aldrich Sports</title>
+  <meta name="theme-color" content="#0b1224">
+  <meta name="description" content="Live leaderboard, pairings and score entry for the Aldrich x Tapdin Fall Cedars Cup at Cedars Golf Club, Cutchogue NY.">
+</head><body>
+
+
+  <header class="cup-header">
+    <div class="wrap">
+      <div class="brand-row">
+        <img class="logo-aldrich" src="/cedars-cup/30bb89badaaadfea.png" alt="Aldrich Sports">
+        <span class="x" aria-hidden="true">&times;</span>
+        <img class="logo-tapdin" src="/cedars-cup/c9ad9b77689bd693.png" alt="Tapdin Golf">
+        <a class="back-link" href="/events" target="_top">Event signup</a>
+      </div>
+      <span class="eyebrow">Par-3 Team Tournament</span>
+      <h1 class="cup-title">Fall <span class="accent">Cedars</span> Cup</h1>
+      <p class="cup-sub">Saturday, November 7, 2026 &middot; Cedars Golf Club &middot; Cutchogue, NY</p>
+      <div class="status-pill"><span id="live-dot" class="live-dot off"></span><span id="status-text">Connecting&hellip;</span></div>
+    </div>
+  </header>
+
+  <nav class="tabs" aria-label="Tournament">
+    <a href="#leaderboard" data-view="leaderboard">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>
+      Leaderboard
+    </a>
+    <a href="#pairings" data-view="pairings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V3l10 4-10 4"/><circle cx="17" cy="18" r="3"/></svg>
+      Pairings
+    </a>
+    <a href="#scores" data-view="scores">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+      Enter Scores
+    </a>
+    <a href="#rules" data-view="rules">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>
+      Rules
+    </a>
+  </nav>
+
+  <div class="tv-controls" aria-label="TV display controls">
+    <p class="tv-fullscreen-message" id="tv-fullscreen-message" role="status"></p>
+    <button class="tv-fullscreen-button" id="tv-fullscreen-button" type="button" data-act="fullscreen" aria-pressed="false" title="Hide browser bars for the clubhouse TV">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg>
+      <span id="tv-fullscreen-label">Enter fullscreen</span>
+    </button>
+  </div>
+
+  <main>
+    <div class="wrap">
+
+      <!-- Leaderboard -->
+      <section id="view-leaderboard" data-view-panel="leaderboard">
+        <div class="tv-head">
+          <img class="aldrich" src="/cedars-cup/30bb89badaaadfea.png" alt="Aldrich Sports">
+          <span class="x" aria-hidden="true">&times;</span>
+          <img class="tapdin" src="/cedars-cup/c9ad9b77689bd693.png" alt="Tapdin Golf">
+          <div class="tv-title"><h1>Fall Cedars Cup</h1><div class="meta" id="tv-meta"></div></div>
+          <div class="sponsors-mini">
+            <small>Sponsored by</small>
+            <div>
+              <span class="sponsor primavera"><img src="/cedars-cup/0ba9987717264361.png" alt="Primavera Pizza"></span>
+              <span class="sponsor blacksheep"><img src="/cedars-cup/27c0f937aaf314ee.png" alt="Black Sheep Bagels"></span>
+            </div>
+          </div>
+        </div>
+        <p class="section-kicker">Live</p>
+        <h2 class="section-title">Leaderboard</h2>
+        <p class="section-lead" id="board-lead">Total strokes across all three rounds. Lowest score wins.</p>
+        <div id="ctp"></div>
+        <div class="card board" id="board"></div>
+        <div class="board-foot">
+          <span id="updated-at"></span>
+          <a href="#tv">Open TV mode for the clubhouse screen &rarr;</a>
+        </div>
+      </section>
+
+      <!-- Pairings -->
+      <section id="view-pairings" data-view-panel="pairings" class="hidden">
+        <p class="section-kicker">Shotgun Start</p>
+        <h2 class="section-title">Pairings &amp; Tee Times</h2>
+        <p class="section-lead">Every group starts on a different hole at the same time.</p>
+        <div class="round-switch" id="round-switch"></div>
+        <div class="round-info" id="round-info"></div>
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+          <input id="pair-search" class="input" type="search" placeholder="Type your name or team" autocomplete="off" aria-label="Find your group">
+        </div>
+        <div id="found"></div>
+        <div class="groups" id="groups"></div>
+      </section>
+
+      <!-- Score entry -->
+      <section id="view-scores" data-view-panel="scores" class="hidden">
+        <div id="scores-root"></div>
+      </section>
+
+      <!-- Rules -->
+      <section id="view-rules" data-view-panel="rules" class="hidden">
+        <p class="section-kicker">How it works</p>
+        <h2 class="section-title">The Rules</h2>
+        <p class="section-lead">18 teams of two. A 9-hole par-3 course from the tips. Three rounds. One champion.</p>
+        <div class="format-strip" id="format-strip"></div>
+        <div class="rules">
+          <div class="card card-pad rule">
+            <h3><span class="num">1</span>Scramble (Rounds 1 &amp; 3)</h3>
+            <p>Both players tee off. Pick the better shot, and both play the next shot from that spot. Keep going until the ball is in the hole.</p>
+            <p>One score per hole for the team.</p>
+          </div>
+          <div class="card card-pad rule">
+            <h3><span class="num">2</span>Alternate Shot (Round 2)</h3>
+            <p>Partners take turns hitting the same ball. If Player A tees off, Player B hits the second shot, Player A the third, and so on.</p>
+            <p>Decide who tees off first on hole 1, then switch who tees off every hole. One score per hole for the team.</p>
+          </div>
+          <div class="card card-pad rule">
+            <h3><span class="num">3</span>Tees &amp; Clubs</h3>
+            <ul>
+              <li><b>Play from the tips.</b> Everyone tees off from the furthest-back tees on every hole.</li>
+              <li><b>5 clubs per player.</b> Each golfer brings up to 5 clubs, and no sharing clubs, even with your partner.</li>
+            </ul>
+          </div>
+          <div class="card card-pad rule">
+            <h3><span class="num">4</span>Shotgun Start</h3>
+            <p>Every group starts at the same time on a different hole. Check the Pairings tab for your starting hole and tee time.</p>
+            <p>Play all 9 holes in order from your starting hole, so starting on hole 6 means 6, 7, 8, 9, 1, 2, 3, 4, 5.</p>
+          </div>
+          <div class="card card-pad rule">
+            <h3><span class="num">5</span>Reshuffled Pairings</h3>
+            <ul>
+              <li><b>Round 1:</b> groups and starting holes are drawn at random.</li>
+              <li><b>Rounds 2 &amp; 3:</b> you play with the team next to you on the leaderboard. 1st and 2nd start on hole 1, 3rd and 4th on hole 2, all the way down to 17th and 18th on hole 9.</li>
+            </ul>
+            <p>The next round opens automatically once every active team has saved all 9 holes. Round 2 uses Round 1 results; Round 3 uses the combined scores from Rounds 1 and 2. Pairings stay fixed once that round opens.</p>
+          </div>
+          <div class="card card-pad rule">
+            <h3><span class="num">6</span>Scoring</h3>
+            <p>Every hole is a par 3, so each round is par 27 and the whole day is par 81. Your team score is total strokes across all 27 holes. Lowest total wins.</p>
+            <p>Your score against par carries through all three rounds: +3 in Round 1, +4 in Round 2 and E in Round 3 is +7 for the day (88 strokes).</p>
+          </div>
+          <div class="card card-pad rule">
+            <h3><span class="num">7</span>Entering Scores</h3>
+            <p>Tap <b>Enter Scores</b>, pick your team and type the 4-digit PIN the organizers shared with you. Enter each hole as you finish it. Made a mistake? Tap the hole and fix it.</p>
+            <p>The PIN just keeps other people from changing your card. Anyone can watch the leaderboard.</p>
+          </div>
+          <div class="card card-pad rule">
+            <h3><span class="num">8</span>Ties</h3>
+            <p>If teams are tied at the end, the lower Round 3 score wins. Still tied? The lower score over the last 3 holes you played in Round 3. If it's still level, the tournament organizers decide.</p>
+          </div>
+          <div class="card card-pad rule">
+            <h3><span class="num">9</span>Closest to the Pin</h3>
+            <p>Hole 9 is the closest-to-the-pin challenge for all three rounds. Every group plays it three times, and the closest tee shot of the whole day wins an extra prize.</p>
+            <p>The current leader shows at the top of the leaderboard.</p>
+          </div>
+          <div class="card card-pad rule">
+            <h3><span class="num">10</span>Have Fun</h3>
+            <p>Keep pace, fix your divots and repair your ball marks. Cheer on the other groups. It's for the community, by the community.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="sponsors" id="partners" aria-label="Sponsors">
+        <h3>Sponsored by</h3>
+        <div class="sponsor-row">
+          <a class="sponsor primavera" href="https://primaverapizzamattituck.com/" target="_blank" rel="noopener noreferrer" aria-label="Visit Primavera Pizza website (opens in a new tab)"><img src="/cedars-cup/0ba9987717264361.png" alt="Primavera Pizza, Italian Kitchen"></a>
+          <a class="sponsor blacksheep" href="https://blacksheepbagelsnf.com/" target="_blank" rel="noopener noreferrer" aria-label="Visit Black Sheep Bagels website (opens in a new tab)"><img src="/cedars-cup/27c0f937aaf314ee.png" alt="Black Sheep Bagels"></a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+
+
+  <script>
+/* Fall Cedars Cup — connection settings.
+   Public connection values are injected by the server. */
+window.CUP_CONFIG = {
+  SUPABASE_URL: '__CUP_SUPABASE_URL__',
+  SUPABASE_ANON_KEY: '__CUP_SUPABASE_ANON_KEY__',
+};
+
+</script>
+  <script>
+/* Fall Cedars Cup — pure tournament logic (no DOM, no network).
+   Shared by the public portal, the admin page and the test runner. */
+(function (root) {
+  'use strict';
+
+  const HOLES = 9;
+  const PAR = 3;
+  const ROUND_PAR = HOLES * PAR; // 27
+  const ROUNDS = 3;
+  const FORMATS = { 1: 'Scramble', 2: 'Alternate Shot', 3: 'Scramble' };
+
+  // Order a team plays the course from its shotgun hole, wrapping 9 -> 1.
+  function holeOrder(startHole) {
+    const order = [];
+    for (let i = 0; i < HOLES; i++) order.push(((startHole - 1 + i) % HOLES) + 1);
+    return order;
+  }
+
+  function shuffle(list, rng) {
+    const rand = rng || Math.random;
+    const a = list.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  // Round 1: random partners, random starting holes (one group per hole).
+  function randomPairings(teamIds, rng) {
+    const teams = shuffle(teamIds, rng);
+    const holes = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9], rng);
+    return teams.map((teamId, i) => {
+      const group = Math.floor(i / 2) + 1;
+      return { team_id: teamId, group_no: group, start_hole: holes[(group - 1) % HOLES] };
+    });
+  }
+
+  // Rounds 2 & 3: 1st+2nd together on hole 1, 3rd+4th on hole 2, ... 17th+18th on hole 9.
+  function seededPairings(rankedTeamIds) {
+    return rankedTeamIds.map((teamId, i) => {
+      const group = Math.floor(i / 2) + 1;
+      return { team_id: teamId, group_no: group, start_hole: ((group - 1) % HOLES) + 1 };
+    });
+  }
+
+  function formatToPar(n) {
+    if (n === 0) return 'E';
+    return n > 0 ? '+' + n : '−' + Math.abs(n);
+  }
+
+  function indexScores(scores) {
+    const idx = {};
+    for (const s of scores) {
+      ((idx[s.team_id] = idx[s.team_id] || {})[s.round] = idx[s.team_id][s.round] || {})[s.hole] = s.strokes;
+    }
+    return idx;
+  }
+
+  function pairingFor(state, teamId, round) {
+    return state.pairings.find(p => p.team_id === teamId && p.round === round) || null;
+  }
+
+  function isFinal(state) {
+    const r3 = state.rounds.find(r => r.round === ROUNDS);
+    return !!(r3 && r3.locked);
+  }
+
+  /* Standings.
+     Primary sort: score vs par (equals total strokes once every team has played every hole).
+     With resolveTies (final results, or seeding the next round):
+       1. lowest score in the tiebreak round (Round 3 for the final)
+       2. lowest score over the last 3 holes that team played in that round
+       3. admin's manual decision (manual_rank, lower wins)
+     Anything still level is flagged needsDecision. */
+  function computeStandings(state, opts) {
+    const o = opts || {};
+    const cur = state.settings.current_round;
+    const resolveTies = o.resolveTies !== undefined ? o.resolveTies : isFinal(state);
+    const tbRound = o.tiebreakRound || cur;
+    const idx = indexScores(state.scores);
+
+    const rows = state.teams.map(team => {
+      const byRound = {};
+      let total = 0;
+      let played = 0;
+      for (let r = 1; r <= ROUNDS; r++) {
+        const holes = (idx[team.id] && idx[team.id][r]) || {};
+        const vals = Object.values(holes);
+        const strokes = vals.reduce((a, b) => a + b, 0);
+        byRound[r] = { strokes, holes: vals.length, toPar: strokes - vals.length * PAR };
+        total += strokes;
+        played += vals.length;
+      }
+      const tbHoles = (idx[team.id] && idx[team.id][tbRound]) || {};
+      const tbPairing = pairingFor(state, team.id, tbRound);
+      const last3Holes = holeOrder(tbPairing ? tbPairing.start_hole : 1).slice(-3);
+      const last3 = last3Holes.every(h => tbHoles[h] != null)
+        ? last3Holes.reduce((a, h) => a + tbHoles[h], 0)
+        : null;
+      const curPairing = pairingFor(state, team.id, cur);
+      return {
+        team,
+        id: team.id,
+        total,
+        played,
+        toPar: total - played * PAR,
+        rounds: byRound,
+        thru: byRound[cur].holes,
+        currentRound: cur,
+        startHole: curPairing ? curPairing.start_hole : null,
+        group: curPairing ? curPairing.group_no : null,
+        tbRoundStrokes: byRound[tbRound].holes === HOLES ? byRound[tbRound].strokes : null,
+        last3,
+        manualRank: team.manual_rank == null ? null : Number(team.manual_rank),
+      };
+    });
+
+    const inf = v => (v == null ? Infinity : v);
+    const tbKeys = r => [inf(r.tbRoundStrokes), inf(r.last3), inf(r.manualRank)];
+    const sameStanding = (a, b) => {
+      if (a.toPar !== b.toPar) return false;
+      if (!resolveTies) return true;
+      const ka = tbKeys(a), kb = tbKeys(b);
+      return ka.every((v, i) => v === kb[i]);
+    };
+
+    rows.sort((a, b) => {
+      if (a.toPar !== b.toPar) return a.toPar - b.toPar;
+      if (resolveTies) {
+        const ka = tbKeys(a), kb = tbKeys(b);
+        for (let i = 0; i < ka.length; i++) if (ka[i] !== kb[i]) return ka[i] - kb[i];
+      } else if (a.thru !== b.thru) {
+        return b.thru - a.thru;
+      }
+      return String(a.team.name).localeCompare(String(b.team.name)) || (a.id > b.id ? 1 : -1);
+    });
+
+    rows.forEach((row, i) => {
+      const prev = rows[i - 1];
+      row.position = prev && sameStanding(prev, row) ? prev.position : i + 1;
+      row.tied = false;
+      row.needsDecision = false;
+    });
+    rows.forEach((row, i) => {
+      const next = rows[i + 1];
+      if (next && next.position === row.position) {
+        row.tied = next.tied = true;
+        if (resolveTies) row.needsDecision = next.needsDecision = true;
+      }
+    });
+    return rows;
+  }
+
+  function teamsUnfinished(state, round) {
+    const r = round || state.settings.current_round;
+    const idx = indexScores(state.scores);
+    return state.teams.filter(t => {
+      const holes = (idx[t.id] && idx[t.id][r]) || {};
+      return Object.keys(holes).length < HOLES;
+    });
+  }
+
+  // Pairings for the round after `fromRound`, seeded from standings with ties resolved.
+  function nextRoundPairings(state, fromRound) {
+    const ranked = computeStandings(state, { resolveTies: true, tiebreakRound: fromRound });
+    return seededPairings(ranked.map(r => r.id));
+  }
+
+  // "Team, Player 1, Player 2" per line (comma or tab separated).
+  function parseTeamList(text) {
+    return text
+      .split(/\r?\n/)
+      .map(line => line.trim())
+      .filter(Boolean)
+      .map(line => {
+        const parts = line.split(line.includes('\t') ? '\t' : ',').map(s => s.trim());
+        return { name: parts[0] || '', player1: parts[1] || '', player2: parts[2] || '' };
+      })
+      .filter(t => t.name);
+  }
+
+  const api = {
+    HOLES, PAR, ROUND_PAR, ROUNDS, FORMATS,
+    holeOrder, shuffle, randomPairings, seededPairings, formatToPar,
+    indexScores, pairingFor, isFinal, computeStandings, teamsUnfinished,
+    nextRoundPairings, parseTeamList,
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.CupLogic = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+  <script>
+/* Fall Cedars Cup — public tournament data from Supabase.
+   cup_teams is a view of the original event signups. */
+(function (root) {
+  'use strict';
+
+  const EMPTY_STATE = () => ({
+    settings: { current_round: 1, ctp_hole: 9, ctp_winner: null },
+    rounds: [
+      { round: 1, format: 'Scramble', tee_time: '9:00 AM', locked: false },
+      { round: 2, format: 'Alternate Shot', tee_time: '11:30 AM', locked: false },
+      { round: 3, format: 'Scramble', tee_time: '2:00 PM', locked: false },
+    ],
+    teams: [],
+    pairings: [],
+    scores: [],
+  });
+
+  // Turn any error into a readable message for the UI.
+  function message(err) {
+    if (!err) return 'Something went wrong';
+    const m = err.message || String(err);
+    if (/Failed to fetch|NetworkError|network/i.test(m)) return 'No connection. Check your signal and try again.';
+    return m;
+  }
+
+  /* ------------------------------------------------------------------ */
+  function SupabaseStore(url, key) {
+    const client = root.supabase.createClient(url, key, { realtime: { params: { eventsPerSecond: 10 } } });
+    const listeners = new Set();
+    let refreshTimer = null;
+
+    async function load() {
+      const [settings, rounds, teams, pairings, scores] = await Promise.all([
+        client.from('cup_settings').select('*').eq('id', 1).single(),
+        client.from('cup_rounds').select('*').order('round'),
+        client.from('cup_teams').select('id,name,player1,player2,manual_rank').order('id'),
+        client.from('cup_pairings').select('*'),
+        client.from('cup_scores').select('team_id,round,hole,strokes'),
+      ]);
+      for (const r of [settings, rounds, teams, pairings, scores]) if (r.error) throw r.error;
+      return {
+        settings: settings.data,
+        rounds: rounds.data,
+        teams: teams.data,
+        pairings: pairings.data,
+        scores: scores.data,
+      };
+    }
+
+    function notifySoon() {
+      clearTimeout(refreshTimer);
+      refreshTimer = setTimeout(() => listeners.forEach(fn => fn()), 250);
+    }
+
+    client
+      .channel('cedars-cup')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'cup_scores' }, notifySoon)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'cup_pairings' }, notifySoon)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'cup_rounds' }, notifySoon)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'cup_settings' }, notifySoon)
+      .subscribe();
+
+    async function rpc(fn, args) {
+      const { data, error } = await client.rpc(fn, args);
+      if (error) throw new Error(message(error));
+      return data;
+    }
+
+    return {
+      load,
+      subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
+      verifyPin: (team, pin) => rpc('cup_verify_pin', { p_team: team, p_pin: pin }),
+      submitScore: (team, pin, round, hole, strokes) =>
+        rpc('cup_submit_score', { p_team: team, p_pin: pin, p_round: round, p_hole: hole, p_strokes: strokes }),
+    };
+  }
+
+  const SUPABASE_JS = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js';
+
+  // Resolves to a store. Only downloads supabase-js when it's configured.
+  function createStore() {
+    const cfg = root.CUP_CONFIG || {};
+    if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY) return Promise.reject(new Error('Tournament connection is not configured.'));
+    if (root.supabase) return Promise.resolve(SupabaseStore(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY));
+    return new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = SUPABASE_JS;
+      s.onload = () => resolve(SupabaseStore(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY));
+      s.onerror = () => reject(new Error('Could not load Supabase. Check your connection.'));
+      document.head.appendChild(s);
+    });
+  }
+
+  root.CupStore = { createStore, message, EMPTY_STATE };
+})(window);
+
+</script>
+  <script>
+/* Fall Cedars Cup — public portal (leaderboard, pairings, score entry, rules). */
+(function () {
+  'use strict';
+
+  const L = window.CupLogic;
+  const $ = sel => document.querySelector(sel);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const SESSION_KEY = 'cedarsCupTeam';
+  const PENDING_KEY = 'cedarsCupPending';
+  const MOVEMENT_KEY = 'cedarsCupMovement:38374d96-012f-4750-940b-55f0ce9a4e2b';
+  const savedMovement = readMovement();
+
+  let store = null;
+  let state = window.CupStore.EMPTY_STATE();
+  let loaded = false;
+  let online = false;
+  let lastUpdated = null;
+  let view = 'leaderboard';
+  let pairRound = null;          // round being viewed on the pairings tab
+  const prevPos = new Map(savedMovement.positions); // team id -> last position shown
+  const moves = new Map(savedMovement.moves);       // team id -> 'up' | 'down'
+  let flashIds = new Set();
+  let tvControlsTimer = null;
+
+  // Score entry UI state
+  const entry = { teamId: null, pin: '', pinTyped: '', hole: null, value: 3, msg: '', msgType: '', busy: false, search: '' };
+
+  /* ---------------- storage helpers ---------------- */
+  function getLocal(key, fallback) {
+    try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch (e) { return fallback; }
+  }
+  function setLocal(key, value) {
+    try { value == null ? localStorage.removeItem(key) : localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* ignore */ }
+  }
+  function readMovement() {
+    const saved = getLocal(MOVEMENT_KEY, null);
+    return {
+      positions: Array.isArray(saved?.positions) ? saved.positions.filter(p => Array.isArray(p) && p.length === 2 && Number.isFinite(p[1])) : [],
+      moves: Array.isArray(saved?.moves) ? saved.moves.filter(p => Array.isArray(p) && p.length === 2 && ['up', 'down'].includes(p[1])) : [],
+    };
+  }
+
+  /* ---------------- data loading ---------------- */
+  let loading = false;
+  let again = false;
+  async function refresh() {
+    if (loading) { again = true; return; }
+    loading = true;
+    try {
+      const nextState = await store.load();
+      if (loaded && nextState.settings.current_round !== state.settings.current_round) {
+        if (pairRound === state.settings.current_round) pairRound = nextState.settings.current_round;
+        entry.hole = null;
+        entry.value = L.PAR;
+        entry.msg = '';
+      }
+      state = nextState;
+      loaded = true;
+      online = true;
+      lastUpdated = new Date();
+    } catch (e) {
+      online = false;
+    } finally {
+      loading = false;
+    }
+    render();
+    if (again) { again = false; refresh(); }
+  }
+
+  /* ---------------- helpers ---------------- */
+  const teamById = id => state.teams.find(t => t.id === id);
+  const roundInfo = r => state.rounds.find(x => x.round === r) || { round: r, format: L.FORMATS[r], tee_time: '', locked: false };
+  const players = t => [t.player1, t.player2].filter(Boolean).join(' & ');
+  const parClass = n => (n < 0 ? 'under' : n > 0 ? 'over' : '');
+  const curRound = () => state.settings.current_round;
+  const final = () => L.isFinal(state);
+
+  function statusLine() {
+    if (!loaded) return online ? 'Loading…' : 'Connecting…';
+    if (final()) return 'Final results';
+    const r = roundInfo(curRound());
+    const started = state.scores.some(s => s.round === r.round);
+    return `Round ${r.round} of 3 · ${r.format} · ${started ? 'Live' : 'Shotgun ' + r.tee_time}`;
+  }
+
+  /* ---------------- leaderboard ---------------- */
+  function renderBoard() {
+    const rows = L.computeStandings(state);
+    const cur = curRound();
+    flashIds = new Set();
+    let positionsChanged = false;
+    for (const row of rows) {
+      const before = prevPos.get(row.id);
+      if (before !== row.position) positionsChanged = true;
+      if (before != null && before !== row.position) {
+        moves.set(row.id, row.position < before ? 'up' : 'down');
+        flashIds.add(row.id);
+      }
+      prevPos.set(row.id, row.position);
+    }
+    if (loaded && rows.length && positionsChanged) {
+      const movement = {
+        positions: rows.map(row => [row.id, row.position]),
+        moves: rows.filter(row => moves.has(row.id)).map(row => [row.id, moves.get(row.id)]),
+      };
+      // Avoid storage-event loops when both boards receive the same score update.
+      if (JSON.stringify(readMovement()) !== JSON.stringify(movement)) setLocal(MOVEMENT_KEY, movement);
+    }
+
+    $('#board-lead').textContent = final()
+      ? 'Final standings. Total strokes across all three rounds.'
+      : 'Total strokes across all three rounds. Lowest score wins.';
+
+    const { ctp_hole: ctpHole, ctp_winner: ctpLeader } = state.settings;
+    $('#ctp').innerHTML = ctpHole
+      ? `<div class="ctp-banner"><span class="flag">⛳</span><div><small>Closest to the pin · Hole ${esc(ctpHole)} · All 3 rounds</small>${
+          ctpLeader ? `${final() ? 'Winner' : 'Leader'}: ${esc(ctpLeader)}` : 'No leader yet. Every tee shot on hole ' + esc(ctpHole) + ' counts!'}</div></div>`
+      : '';
+
+    if (!state.teams.length) {
+      $('#board').innerHTML = '<div class="notice" style="border:0">Teams will show up here once they are loaded. Check back on tournament day!</div>';
+      return;
+    }
+
+    const head = `<div class="board-head">
+        <span class="col-num">Pos</span><span>Team</span>
+        <span class="col-rounds"><span>R1</span><span>R2</span><span>R3</span></span>
+        <span class="col-num">Thru</span><span class="col-total">Total</span><span class="col-num">To Par</span>
+      </div>`;
+
+    const body = rows.map(row => {
+      const top = row.position <= 3 && row.played > 0 ? ' top' + row.position : '';
+      const posLabel = (row.tied ? 'T' : '') + row.position;
+      const posInner = top ? `<span class="medal">${posLabel}</span>` : posLabel;
+      const mv = moves.get(row.id);
+      const arrow = mv === 'up' ? '<span class="move up" aria-label="moved up">▲</span>' : mv === 'down' ? '<span class="move down" aria-label="moved down">▼</span>' : '<span class="move"></span>';
+      let thru;
+      if (final()) thru = 'F';
+      else if (row.thru === L.HOLES) thru = 'F';
+      else if (row.thru === 0) thru = row.startHole ? `<small>Starts</small>#${row.startHole}` : '–';
+      else thru = `${row.thru}<small>R${cur}</small>`;
+      const rounds = [1, 2, 3].map(r => {
+        const d = row.rounds[r];
+        return `<span class="${r === cur && !final() ? 'cur' : ''}">${d.holes ? d.strokes : '–'}</span>`;
+      }).join('');
+      return `<div class="board-row${top}${flashIds.has(row.id) ? ' flash' : ''}" data-id="${row.id}">
+          <span class="pos">${arrow}${posInner}</span>
+          <span><div class="team-name">${esc(row.team.name)}</div><div class="team-players">${esc(players(row.team))}</div></span>
+          <span class="col-rounds">${rounds}</span>
+          <span class="col-num thru">${thru}</span>
+          <span class="col-total">${row.played ? row.total : '–'}</span>
+          <span class="topar ${parClass(row.toPar)}">${row.played ? L.formatToPar(row.toPar) : 'E'}<small>${row.played ? row.total + ' strokes' : ''}</small></span>
+        </div>`;
+    }).join('');
+    $('#board').innerHTML = head + body;
+    if (flashIds.size) setTimeout(() => document.querySelectorAll('.board-row.flash').forEach(el => el.classList.remove('flash')), 1500);
+  }
+
+  /* ---------------- pairings ---------------- */
+  function renderPairings() {
+    const roundsWithPairings = [1, 2, 3].filter(r => state.pairings.some(p => p.round === r));
+    if (pairRound == null || !roundsWithPairings.includes(pairRound)) {
+      pairRound = roundsWithPairings.includes(curRound()) ? curRound() : roundsWithPairings[roundsWithPairings.length - 1] || curRound();
+    }
+    $('#round-switch').innerHTML = [1, 2, 3].map(r => {
+      const has = roundsWithPairings.includes(r);
+      return `<button type="button" data-round="${r}" class="${r === pairRound ? 'active' : ''}" ${has ? '' : 'disabled'}>Round ${r}${has ? '' : ' · TBD'}</button>`;
+    }).join('');
+    const info = roundInfo(pairRound);
+    $('#round-info').innerHTML = `<span class="chip orange">⏰ Shotgun ${esc(info.tee_time)}</span><span class="chip">${esc(info.format)}</span>${info.locked ? '<span class="chip">Round complete</span>' : ''}`;
+
+    const pairings = state.pairings.filter(p => p.round === pairRound);
+    if (!pairings.length) {
+      $('#found').innerHTML = '';
+      $('#groups').innerHTML = `<div class="notice">Round ${pairRound} pairings will be posted ${pairRound === 1 ? 'before the shotgun start' : `as soon as Round ${pairRound - 1} is complete`}.</div>`;
+      return;
+    }
+    const groups = {};
+    for (const p of pairings) (groups[p.group_no] = groups[p.group_no] || { hole: p.start_hole, group: p.group_no, teams: [] }).teams.push(teamById(p.team_id));
+    const list = Object.values(groups).sort((a, b) => a.hole - b.hole);
+
+    const q = $('#pair-search').value.trim().toLowerCase();
+    const matches = t => t && q.length >= 2 && [t.name, t.player1, t.player2].some(v => (v || '').toLowerCase().includes(q));
+    const hl = text => {
+      const s = esc(text);
+      if (q.length < 2) return s;
+      const i = String(text).toLowerCase().indexOf(q);
+      return i < 0 ? s : esc(text.slice(0, i)) + '<mark>' + esc(text.slice(i, i + q.length)) + '</mark>' + esc(text.slice(i + q.length));
+    };
+
+    const hit = q.length >= 2 ? list.find(g => g.teams.some(matches)) : null;
+    $('#found').innerHTML = hit
+      ? `<div class="found"><div class="big">Hole <span>${hit.hole}</span> · ${esc(info.tee_time)}</div>
+           <div class="teams">Group ${hit.group}: ${hit.teams.filter(Boolean).map(t => esc(t.name)).join(' vs ')}</div></div>`
+      : q.length >= 2 ? '<div class="notice" style="margin-bottom:14px">No match yet. Try a first or last name.</div>' : '';
+
+    $('#groups').innerHTML = list.map(g => `
+      <div class="card group-card${g.teams.some(matches) ? ' match' : ''}">
+        <div class="hole-badge"><div><small>Hole</small><b>${g.hole}</b></div></div>
+        <div>
+          <div class="g-label">Group ${g.group} · ${esc(info.tee_time)}</div>
+          ${g.teams.filter(Boolean).map(t => `<div class="g-team">${hl(t.name)}<span>${hl(t.player1)}${t.player2 ? ' &amp; ' + hl(t.player2) : ''}</span></div>`).join('')}
+        </div>
+      </div>`).join('');
+  }
+
+  /* ---------------- score entry ---------------- */
+  const pending = () => getLocal(PENDING_KEY, []);
+
+  function teamRoundScores(teamId, round) {
+    const out = {};
+    for (const s of state.scores) if (s.team_id === teamId && s.round === round) out[s.hole] = s.strokes;
+    for (const p of pending()) if (p.team === teamId && p.round === round) out[p.hole] = p.strokes;
+    return out;
+  }
+  const isPending = (teamId, round, hole) => pending().some(p => p.team === teamId && p.round === round && p.hole === hole);
+
+  function logout() {
+    setLocal(SESSION_KEY, null);
+    Object.assign(entry, { teamId: null, pin: '', pinTyped: '', hole: null, msg: '' });
+    renderScores();
+  }
+
+  function renderScores() {
+    const root = $('#scores-root');
+    const sess = getLocal(SESSION_KEY, null);
+    if (sess && !entry.teamId) { entry.teamId = sess.teamId; entry.pin = sess.pin; }
+    if (entry.teamId && !teamById(entry.teamId) && loaded) logout();
+
+    if (!state.teams.length) {
+      root.innerHTML = `<p class="section-kicker">Score entry</p><h2 class="section-title">Enter Scores</h2><div class="notice">Score entry opens once the teams are loaded.</div>`;
+      return;
+    }
+
+    // Step 1: pick team
+    if (!entry.teamId) {
+      const q = entry.search.toLowerCase();
+      const teams = state.teams.slice().sort((a, b) => a.name.localeCompare(b.name))
+        .filter(t => !q || [t.name, t.player1, t.player2].some(v => (v || '').toLowerCase().includes(q)));
+      root.innerHTML = `<p class="section-kicker">Score entry</p><h2 class="section-title">Pick your team</h2>
+        <p class="section-lead">You'll need the 4-digit team PIN from the organizers.</p>
+        <div class="search-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+        <input id="team-search" class="input" type="search" placeholder="Search team or player" value="${esc(entry.search)}" autocomplete="off"></div>
+        <div class="team-pick">${teams.map(t => `<button type="button" data-team="${t.id}"><b>${esc(t.name)}</b><span>${esc(players(t))}</span></button>`).join('') || '<div class="notice">No team matches that search.</div>'}</div>`;
+      return;
+    }
+
+    const team = teamById(entry.teamId);
+    if (!team) { root.innerHTML = '<div class="notice">Loading…</div>'; return; }
+
+    // Step 2: PIN
+    if (!entry.pin) {
+      const dots = [0, 1, 2, 3].map(i => `<i class="${i < entry.pinTyped.length ? 'on' : ''}"></i>`).join('');
+      root.innerHTML = `<div class="pin-wrap">
+          <p class="section-kicker">Team PIN</p><h2 class="section-title">${esc(team.name)}</h2>
+          <p class="section-lead">${esc(players(team))}</p>
+          <div class="pin-dots" id="pin-dots">${dots}</div>
+          <div class="pin-error" id="pin-error">${esc(entry.msg)}</div>
+          <div class="keypad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button type="button" data-key="${n}">${n}</button>`).join('')}
+            <button type="button" class="ghost" data-key="back-team">Not us</button><button type="button" data-key="0">0</button><button type="button" class="ghost" data-key="del">⌫ Delete</button></div>
+        </div>`;
+      return;
+    }
+
+    // Step 3: scorecard
+    const cur = curRound();
+    const info = roundInfo(cur);
+    const header = `<div class="entry-head"><div><p class="section-kicker">Round ${cur} · ${esc(info.format)}</p><h2>${esc(team.name)}</h2><p>${esc(players(team))}</p></div>
+      <button type="button" class="btn btn-sm" data-act="logout">Switch team</button></div>`;
+
+    if (final()) {
+      const row = L.computeStandings(state).find(r => r.id === team.id);
+      root.innerHTML = header + `<div class="card stepper-card"><div class="hole-label">That's a <span>wrap</span></div>
+        <div class="meta">All three rounds are locked. You finished ${row.tied ? 'T' : ''}${row.position} at ${L.formatToPar(row.toPar)} (${row.total}).</div>
+        <a class="btn btn-primary btn-block" style="margin-top:16px" href="#leaderboard">See final leaderboard</a></div>`;
+      return;
+    }
+    if (info.locked) {
+      root.innerHTML = header + `<div class="notice">Round ${cur} is locked. Next round pairings are coming up.</div>`;
+      return;
+    }
+    const pairing = L.pairingFor(state, team.id, cur);
+    if (!pairing) {
+      root.innerHTML = header + `<div class="notice">Round ${cur} pairings haven't been posted yet. Check back in a minute.</div>`;
+      return;
+    }
+
+    const order = L.holeOrder(pairing.start_hole);
+    const scores = teamRoundScores(team.id, cur);
+    if (entry.hole == null || !order.includes(entry.hole)) {
+      entry.hole = order.find(h => scores[h] == null) || order[order.length - 1];
+      entry.value = scores[entry.hole] != null ? scores[entry.hole] : L.PAR;
+    }
+    const saved = scores[entry.hole];
+    const played = Object.keys(scores).length;
+    const strokes = Object.values(scores).reduce((a, b) => a + b, 0);
+    const rel = entry.value - L.PAR;
+    const relLabel = { '-2': 'Hole-in-one! 🎉', '-1': 'Birdie', 0: 'Par', 1: 'Bogey', 2: 'Double bogey' }[rel] || (rel > 0 ? `+${rel}` : '');
+    const holeIdx = order.indexOf(entry.hole) + 1;
+    const allDone = played === L.HOLES;
+    const btnLabel = saved == null ? `Save hole ${entry.hole}` : saved === entry.value ? 'Saved ✓' : `Update hole ${entry.hole}`;
+    const pos = L.computeStandings(state).find(r => r.id === team.id);
+
+    root.innerHTML = header + `
+      <div class="hole-strip" aria-label="Your holes in playing order">${order.map(h => `
+        <button type="button" data-hole="${h}" class="${scores[h] != null ? 'done' : ''} ${h === entry.hole ? 'current' : ''}">
+          <small>#${h}</small><b>${scores[h] != null ? scores[h] + (isPending(team.id, cur, h) ? '*' : '') : '·'}</b></button>`).join('')}
+      </div>
+      <div class="card stepper-card">
+        <div class="hole-label">Hole <span>${entry.hole}</span></div>
+        <div class="meta">Par 3 · ${holeIdx === 1 ? 'Your starting hole' : `Your ${holeIdx}${['th', 'st', 'nd', 'rd'][holeIdx] || 'th'} hole`}</div>
+        ${entry.hole === state.settings.ctp_hole ? '<div class="ctp-note">⛳ Closest-to-the-pin hole! Closest tee shot of the day wins a prize.</div>' : ''}
+        <div class="stepper">
+          <button type="button" data-act="minus" aria-label="One less stroke">−</button>
+          <div><div class="value" id="stroke-value">${entry.value}</div><div class="rel">${relLabel}</div></div>
+          <button type="button" class="plus" data-act="plus" aria-label="One more stroke">+</button>
+        </div>
+        <button type="button" class="btn btn-primary btn-block" data-act="save" ${entry.busy || (saved === entry.value && !isPending(team.id, cur, entry.hole)) ? 'disabled' : ''}>${entry.busy ? 'Saving…' : btnLabel}</button>
+        <div class="save-state ${entry.msgType}">${esc(entry.msg)}</div>
+        ${allDone ? `<div class="notice" style="margin-top:12px">Round ${cur} complete! Tap any hole to fix a score.</div>` : ''}
+        <div class="round-summary">
+          <div><b>${played}/9</b><span>Holes</span></div>
+          <div><b>${played ? L.formatToPar(strokes - played * L.PAR) : 'E'}</b><span>Round ${cur}</span></div>
+          <div><b>${pos ? (pos.tied ? 'T' : '') + pos.position : '–'}</b><span>Overall</span></div>
+        </div>
+      </div>`;
+  }
+
+  async function submitPin() {
+    const pin = entry.pinTyped;
+    try {
+      const res = await store.verifyPin(entry.teamId, pin);
+      if (res === 'ok') {
+        entry.pin = pin;
+        entry.msg = '';
+        setLocal(SESSION_KEY, { teamId: entry.teamId, pin });
+      } else {
+        entry.msg = res === 'locked_out' ? 'Too many tries. Wait 5 minutes or see the organizers.' : 'Wrong PIN. Try again.';
+        entry.pinTyped = '';
+        renderScores();
+        const d = $('#pin-dots'); if (d) d.classList.add('shake');
+        return;
+      }
+    } catch (e) {
+      entry.msg = 'No connection. Try again when you have signal.';
+      entry.pinTyped = '';
+    }
+    entry.hole = null;
+    renderScores();
+  }
+
+  async function saveHole() {
+    const team = entry.teamId, round = curRound(), hole = entry.hole, strokes = entry.value;
+    entry.busy = true; entry.msg = ''; renderScores();
+    let res;
+    try {
+      res = await store.submitScore(team, entry.pin, round, hole, strokes);
+    } catch (e) {
+      res = 'offline';
+    }
+    entry.busy = false;
+    if (res === 'ok') {
+      setLocal(PENDING_KEY, pending().filter(p => !(p.team === team && p.round === round && p.hole === hole)));
+      state.scores = state.scores.filter(s => !(s.team_id === team && s.round === round && s.hole === hole)).concat({ team_id: team, round, hole, strokes });
+      entry.msg = `Hole ${hole}: ${strokes} saved`; entry.msgType = 'ok';
+      advanceHole();
+    } else if (res === 'offline') {
+      setLocal(PENDING_KEY, pending().filter(p => !(p.team === team && p.round === round && p.hole === hole)).concat({ team, pin: entry.pin, round, hole, strokes }));
+      entry.msg = 'No signal. Saved on this phone and will upload automatically.'; entry.msgType = 'wait';
+      advanceHole();
+    } else if (res === 'bad_pin' || res === 'locked_out') {
+      logout(); return;
+    } else if (res === 'round_closed') {
+      entry.msg = 'This round is locked. Ask the organizers to fix a score.'; entry.msgType = 'err';
+      refresh();
+    } else {
+      entry.msg = 'That score could not be saved.'; entry.msgType = 'err';
+    }
+    render();
+    if (res === 'ok') refresh();
+  }
+
+  function advanceHole() {
+    const pairing = L.pairingFor(state, entry.teamId, curRound());
+    const order = L.holeOrder(pairing.start_hole);
+    const scores = teamRoundScores(entry.teamId, curRound());
+    const next = order.slice(order.indexOf(entry.hole) + 1).concat(order).find(h => scores[h] == null);
+    if (next) { entry.hole = next; entry.value = L.PAR; }
+  }
+
+  async function flushPending() {
+    const list = pending();
+    if (!list.length || !store) return;
+    let changed = false;
+    for (const p of list) {
+      try {
+        const res = await store.submitScore(p.team, p.pin, p.round, p.hole, p.strokes);
+        setLocal(PENDING_KEY, pending().filter(x => !(x.team === p.team && x.round === p.round && x.hole === p.hole)));
+        changed = true;
+        if (res !== 'ok' && p.team === entry.teamId) { entry.msg = `Hole ${p.hole} could not be uploaded (${res.replace('_', ' ')}).`; entry.msgType = 'err'; }
+      } catch (e) {
+        break; // still offline
+      }
+    }
+    if (changed) { if (entry.msgType === 'wait') { entry.msg = 'Back online. All scores uploaded.'; entry.msgType = 'ok'; } refresh(); }
+  }
+
+  /* ---------------- rules ---------------- */
+  function renderRules() {
+    $('#format-strip').innerHTML = [1, 2, 3].map(r => {
+      const i = roundInfo(r);
+      return `<div><span>Round ${r}</span><b>${esc(i.format)}</b><span>${esc(i.tee_time)}</span></div>`;
+    }).join('');
+  }
+
+  /* ---------------- render & routing ---------------- */
+  function render() {
+    $('#live-dot').classList.toggle('off', !online);
+    $('#status-text').textContent = online ? statusLine() : (loaded ? 'Reconnecting… showing last update' : 'Connecting…');
+    $('#updated-at').textContent = lastUpdated ? `Updated ${lastUpdated.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' })}` : '';
+    $('#tv-meta').innerHTML = esc(statusLine()) + (lastUpdated ? `<br>Updated ${esc(lastUpdated.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }))}` : '');
+    renderBoard();
+    renderPairings();
+    if (!entry.busy) renderScores();
+    renderRules();
+  }
+
+  function scrollToTop() {
+    if (document.documentElement.hasAttribute('data-embedded')) {
+      window.parent.postMessage({ type: 'cedars-cup:scroll-top' }, window.location.origin);
+    } else {
+      window.scrollTo(0, 0);
+    }
+  }
+
+  function fullscreenElement() {
+    return document.fullscreenElement || document.webkitFullscreenElement;
+  }
+
+  function showTvControls() {
+    clearTimeout(tvControlsTimer);
+    document.body.classList.remove('tv-controls-idle');
+    if (fullscreenElement() && document.body.classList.contains('tv')) {
+      tvControlsTimer = setTimeout(() => document.body.classList.add('tv-controls-idle'), 3000);
+    }
+  }
+
+  function updateFullscreenControls() {
+    const active = !!fullscreenElement();
+    document.body.classList.toggle('tv-fullscreen', active);
+    $('#tv-fullscreen-label').textContent = active ? 'Exit fullscreen' : 'Enter fullscreen';
+    $('#tv-fullscreen-button').setAttribute('aria-pressed', String(active));
+    $('#tv-fullscreen-button').title = active ? 'Exit fullscreen (Esc)' : 'Hide browser bars for the clubhouse TV';
+    showTvControls();
+  }
+
+  async function toggleFullscreen(fromPointer) {
+    const button = $('#tv-fullscreen-button');
+    if (button.disabled) return;
+    button.disabled = true;
+    $('#tv-fullscreen-message').textContent = '';
+    try {
+      if (fullscreenElement()) {
+        const exit = document.exitFullscreen || document.webkitExitFullscreen;
+        if (!exit) throw new Error('Fullscreen is unavailable');
+        await exit.call(document);
+      } else {
+        const root = document.documentElement;
+        const enter = root.requestFullscreen || root.webkitRequestFullscreen;
+        if (!enter) throw new Error('Fullscreen is unavailable');
+        await enter.call(root);
+      }
+      if (fromPointer) button.blur();
+      updateFullscreenControls();
+    } catch (error) {
+      $('#tv-fullscreen-message').textContent = 'Fullscreen could not be changed. Use your browser’s fullscreen command instead.';
+      showTvControls();
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  function route() {
+    const h = (location.hash || '#leaderboard').slice(1);
+    const tv = h === 'tv';
+    view = tv ? 'leaderboard' : ['leaderboard', 'pairings', 'scores', 'rules'].includes(h) ? h : 'leaderboard';
+    document.body.classList.toggle('tv', tv);
+    document.body.classList.toggle('compact', view === 'scores');
+    document.querySelectorAll('[data-view-panel]').forEach(el => el.classList.toggle('hidden', el.dataset.viewPanel !== view));
+    document.querySelectorAll('.tabs a').forEach(a => a.classList.toggle('active', a.dataset.view === view));
+    $('#partners').classList.toggle('hidden', view === 'scores');
+    updateFullscreenControls();
+    if (!tv) scrollToTop();
+  }
+
+  /* ---------------- events ---------------- */
+  document.addEventListener('click', e => {
+    const t = e.target.closest('button, a');
+    if (!t) return;
+    if (t.dataset.round) { pairRound = Number(t.dataset.round); renderPairings(); return; }
+    if (t.dataset.team) { entry.teamId = Number(t.dataset.team); entry.pin = ''; entry.pinTyped = ''; entry.msg = ''; renderScores(); scrollToTop(); return; }
+    if (t.dataset.key) {
+      const k = t.dataset.key;
+      if (k === 'back-team') { logout(); return; }
+      if (k === 'del') entry.pinTyped = entry.pinTyped.slice(0, -1);
+      else if (entry.pinTyped.length < 4) entry.pinTyped += k;
+      entry.msg = '';
+      renderScores();
+      if (entry.pinTyped.length === 4) submitPin();
+      return;
+    }
+    if (t.dataset.hole) {
+      entry.hole = Number(t.dataset.hole);
+      const s = teamRoundScores(entry.teamId, curRound())[entry.hole];
+      entry.value = s != null ? s : L.PAR;
+      entry.msg = '';
+      renderScores();
+      return;
+    }
+    const act = t.dataset.act;
+    if (act === 'fullscreen') { toggleFullscreen(e.detail > 0); return; }
+    if (act === 'plus') { entry.value = Math.min(12, entry.value + 1); entry.msg = ''; renderScores(); }
+    if (act === 'minus') { entry.value = Math.max(1, entry.value - 1); entry.msg = ''; renderScores(); }
+    if (act === 'save') saveHole();
+    if (act === 'logout') logout();
+  });
+
+  document.addEventListener('input', e => {
+    if (e.target.id === 'pair-search') renderPairings();
+    if (e.target.id === 'team-search') {
+      entry.search = e.target.value;
+      renderScores();
+      const el = $('#team-search'); el.focus(); el.setSelectionRange(el.value.length, el.value.length);
+    }
+  });
+
+  window.addEventListener('hashchange', route);
+  document.addEventListener('fullscreenchange', updateFullscreenControls);
+  document.addEventListener('webkitfullscreenchange', updateFullscreenControls);
+  document.addEventListener('pointermove', showTvControls, { passive: true });
+  document.addEventListener('pointerdown', showTvControls, { passive: true });
+  document.addEventListener('keydown', e => {
+    showTvControls();
+    if (e.key === 'Escape' && fullscreenElement() && document.body.classList.contains('tv')) toggleFullscreen(false);
+  });
+  window.addEventListener('storage', e => {
+    if (e.key !== MOVEMENT_KEY) return;
+    moves.clear();
+    readMovement().moves.forEach(([id, direction]) => moves.set(id, direction));
+    if (store) refresh();
+  });
+  window.addEventListener('online', () => { flushPending(); refresh(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { flushPending(); refresh(); } });
+
+  /* ---------------- start ---------------- */
+  route();
+  render();
+  window.CupStore.createStore().then(s => {
+    store = s;
+    store.subscribe(refresh);
+    refresh();
+    flushPending();
+    setInterval(refresh, 30000);      // safety net if realtime drops
+    setInterval(flushPending, 10000);
+    setInterval(() => { if (document.body.classList.contains('tv')) render(); }, 60000);
+  }).catch(() => { online = false; render(); });
+})();
+
+</script>
+
+</body></html>

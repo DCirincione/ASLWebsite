@@ -5,6 +5,7 @@ import { SITE_URL } from "@/lib/site-metadata";
 const publicRoutes = [
   "",
   "/events",
+  "/cedars-fall-cup",
   "/sports",
   "/merch",
   "/community",

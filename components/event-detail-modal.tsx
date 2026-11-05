@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { ShareEventButton } from "@/components/share-event-button";
 import { getSignupActionLabel, getSignupSubmittedLabel, getSignupUnavailableLabel } from "@/lib/event-signups";
 import { shouldShowPublicEventSignups } from "@/lib/public-event-signups";
+import { CEDARS_FALL_CUP_EVENT_ID } from "@/lib/cedars-fall-cup-shared";
 import { isRegularAslSundayLeagueEvent, SUNDAY_LEAGUE_HREF } from "@/lib/sunday-league";
 import { supabase } from "@/lib/supabase/client";
 import type { JsonValue } from "@/lib/supabase/types";
@@ -336,6 +337,11 @@ export function EventDetailModal({ open, event, dateLabel, isRegistered = false,
             <p className="muted">{event.location || "Location TBD"}</p>
           </div>
           <div className="event-detail__header-actions">
+            {event.id === CEDARS_FALL_CUP_EVENT_ID ? (
+              <Link className="button ghost" href="/cedars-fall-cup">
+                Live Leaderboard
+              </Link>
+            ) : null}
             {event.registration_enabled ? (
               isRegistered ? (
                 <button className="button primary" type="button" disabled>

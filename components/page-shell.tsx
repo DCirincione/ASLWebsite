@@ -6,15 +6,16 @@ import { SiteHeader } from "./site-header";
 
 type PageShellProps = {
   children: ReactNode;
+  fullWidth?: boolean;
 };
 
-export function PageShell({ children }: PageShellProps) {
+export function PageShell({ children, fullWidth = false }: PageShellProps) {
   return (
     <div className="page-shell">
       <AccessibilityControls />
       <SiteHeader />
-      <main className="page-content">
-        <div className="shell">{children}</div>
+      <main className={fullWidth ? "page-content page-content--full-width" : "page-content"}>
+        {fullWidth ? children : <div className="shell">{children}</div>}
       </main>
       <SiteFooter />
     </div>
