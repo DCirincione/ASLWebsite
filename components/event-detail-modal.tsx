@@ -292,6 +292,14 @@ export function EventDetailModal({ open, event, dateLabel, isRegistered = false,
   const flyerImage = hasFlyerMatch ? (flyerImageUrl || undefined) : (event.image || event.image_url || undefined);
   const eventPhoto = event.image || event.image_url || flyerImage || undefined;
   const moreInfo = flyerDetails || event.description || null;
+  const eventKey = `${event.title} ${event.registration_program_slug ?? ""} ${event.description ?? ""}`
+    .trim()
+    .toLowerCase();
+  const normalizedEventKey = eventKey.replace(/[^a-z0-9]+/g, " ").trim();
+  const isPowderPuffEvent =
+    normalizedEventKey.includes("powder puff") ||
+    /\bbec\b/.test(normalizedEventKey) ||
+    /bacon\s+egg(?:\s+and)?\s+cheese/.test(normalizedEventKey);
   const shareUrl = isSundayLeague ? SUNDAY_LEAGUE_HREF : `/events?eventId=${encodeURIComponent(event.id)}`;
   const teamPlayers = whoIsPlayingPlayers?.filter((player) => player.teammates.length > 0) ?? [];
   const soloPlayers = whoIsPlayingPlayers?.filter((player) => player.teammates.length === 0) ?? [];
@@ -340,6 +348,11 @@ export function EventDetailModal({ open, event, dateLabel, isRegistered = false,
             {event.id === CEDARS_FALL_CUP_EVENT_ID ? (
               <Link className="button ghost" href="/cedars-fall-cup">
                 Live Leaderboard
+              </Link>
+            ) : null}
+            {isPowderPuffEvent ? (
+              <Link className="button ghost" href="/powder-puff">
+                Live Event Hub
               </Link>
             ) : null}
             {event.registration_enabled ? (

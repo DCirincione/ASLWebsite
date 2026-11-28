@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1224">
+  <title>Powder Puff + BEC Eating Contest · Aldrich Sports</title>
+  <meta name="description" content="Live scores for the Aldrich Sports Powder Puff Flag Football Tournament and Bacon, Egg & Cheese Eating Contest. Saturday, Nov 28, 2026, Aldrich Fields, Laurel NY.">
+  <link rel="stylesheet" href="css/app.css?v=44">
+</head>
+<body>
+  <div id="header"></div>
+  <div class="status-row no-print"><span id="conn"></span><span class="muted" style="font-size:12px" id="updated"></span></div>
+  <main class="wrap">
+    <section id="tab-contest" class="hidden">
+      <div id="c-hero"></div>
+      <div id="c-winner"></div>
+      <div class="card"><h2>Leaderboard</h2><div id="c-board"></div></div>
+      <nav class="tab-screen-options" aria-label="Eating Contest screens">
+        <a href="tv-bec.html" target="_blank" rel="noreferrer">Open BEC TV</a>
+        <a href="tv.html?show=rotate" target="_blank" rel="noreferrer">Open Rotating TV</a>
+      </nav>
+    </section>
+    <section id="tab-tourney" class="hidden">
+      <div id="t-champ"></div>
+      <div class="card"><h2>Up next</h2><div id="t-next"></div></div>
+      <div class="grid2" id="t-tourney-grid">
+        <div class="card"><h2>Standings</h2><div id="t-standings"></div></div>
+        <div class="card" id="t-bracket-card"><h2>Bracket</h2><div id="t-bracket"></div></div>
+      </div>
+      <div class="card"><h2>Full schedule</h2><p class="muted" id="t-format" style="margin-top:-6px"></p><div id="t-schedule"></div></div>
+      <h2 class="section-title">Teams &amp; charities</h2><div id="t-teams"></div>
+      <nav class="tab-screen-options" aria-label="Tournament screens">
+        <a href="tv-football.html" target="_blank" rel="noreferrer">Open Tournament TV</a>
+        <a href="tv.html?show=rotate" target="_blank" rel="noreferrer">Open Rotating TV</a>
+      </nav>
+    </section>
+    <section id="tab-rules" class="hidden">
+      <div class="card"><h2>Eating contest rules</h2><div id="r-contest"></div></div>
+      <div class="card"><h2>Tournament</h2><div id="r-tourney"></div></div>
+    </section>
+  </main>
+  <div id="footer"></div>
+  <script src="js/theme.js?v=44"></script>
+  <script src="js/config.js?v=44"></script>
+  <script src="js/logic.js?v=44"></script>
+  <script src="js/store.js?v=44"></script>
+  <script src="js/common.js?v=44"></script>
+  <script src="js/views.js?v=44"></script>
+  <script src="js/public.js?v=44"></script>
+  <script>
+    (() => {
+      if (window.parent === window || new URLSearchParams(window.location.search).get('embedded') !== '1') return;
+      const sendHeight = () => window.parent.postMessage({
+        type: 'powder-puff:resize',
+        // The root scrollHeight is at least the iframe viewport height. Using it
+        // feeds the current iframe height back as content and can leave a blank
+        // gap below the sponsor footer. Measure the last visible section instead.
+        height: Math.ceil(document.getElementById('footer').getBoundingClientRect().bottom + window.scrollY),
+      }, window.location.origin);
+      window.addEventListener('load', sendHeight);
+      window.addEventListener('resize', sendHeight);
+      window.addEventListener('message', (event) => {
+        if (event.origin === window.location.origin && event.data?.type === 'powder-puff:measure') sendHeight();
+      });
+      new ResizeObserver(sendHeight).observe(document.documentElement);
+      new MutationObserver(sendHeight).observe(document.body, { childList: true, subtree: true, attributes: true });
+      sendHeight();
+    })();
+  </script>
+</body>
+</html>

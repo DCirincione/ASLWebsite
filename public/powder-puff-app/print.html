@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Printable backup · Powder Puff + BEC</title>
+  <link rel="stylesheet" href="css/app.css?v=44">
+  <style>
+    body { background: #fff; font-size: 13px; }
+    .pwrap { max-width: 1000px; margin: 0 auto; padding: 16px; }
+    .phead { display: flex; align-items: center; gap: 14px; border-bottom: 3px solid var(--navy); padding-bottom: 8px; margin-bottom: 12px; }
+    .phead img { height: 56px; }
+    .phead h1 { font-family: var(--display); font-weight: 400; text-transform: uppercase; margin: 0; font-size: 28px; flex: 1; }
+    h2 { font-family: var(--display); font-weight: 400; text-transform: uppercase; margin: 18px 0 6px; font-size: 22px; }
+    .ptbl { width: 100%; border-collapse: collapse; }
+    .ptbl th, .ptbl td { border: 1px solid #999; padding: 6px 8px; text-align: left; }
+    .ptbl th { background: #eee; font-size: 11px; text-transform: uppercase; }
+    .box { display: inline-block; width: 44px; height: 24px; border: 1.5px solid #333; vertical-align: middle; text-align: center; font-weight: 800; line-height: 22px; }
+    .page { page-break-before: always; }
+    .bracket-scroll { overflow: visible; }
+    .b-game { box-shadow: none; border-color: #999; }
+    @media print { .no-print { display: none; } }
+  </style>
+</head>
+<body>
+  <div class="pwrap">
+    <div class="no-print btn-row" style="margin-bottom:10px"><button class="btn orange" onclick="print()">🖨 Print</button><span class="muted">Printed copy reflects the moment you open this page.</span></div>
+    <div id="out">Loading…</div>
+  </div>
+  <script src="js/theme.js?v=44"></script>
+  <script src="js/config.js?v=44"></script>
+  <script src="js/logic.js?v=44"></script>
+  <script src="js/store.js?v=44"></script>
+  <script src="js/common.js?v=44"></script>
+  <script src="js/views.js?v=44"></script>
+  <script>
+  (async function () {
+    const { h, logoImg } = PP, L = PPLogic, V = PPViews, T = PP_THEME;
+    const state = await PP.live(() => {}, { pollMs: 600000 });
+    const doc = state.tourney(), times = L.scheduleTimes(doc);
+    const stamp = new Date().toLocaleString();
+    const head = t => `<div class="phead">${logoImg(T.logos.aldrich, '')}<h1>${h(t)}</h1>${logoImg(T.logos.blackSheep, '')}</div>`;
+    const name = (g, w) => h(g[w] ? L.teamName(doc, g[w]) : L.sourceLabel(doc, w === 'a' ? g.srcA : g.srcB));
+    const judges = state.bec().judges || {};
+    document.getElementById('out').innerHTML = `
+      ${head('Powder Puff Tournament · backup')}
+      <p>${h(T.event.date)} · ${h(T.event.place)} · ${h(V.formatName(doc))} · printed ${h(stamp)}</p>
+      <h2>Schedule &amp; scores</h2>
+      <table class="ptbl"><thead><tr><th>#</th><th>Time</th><th>Stage</th><th>Team</th><th>Score</th><th>Team</th><th>Score</th></tr></thead><tbody>
+      ${doc.games.map(g => `<tr><td>${g.n}</td><td>${L.fmtTime(times[g.id])}</td><td>${h(V.gameLabel(g))}</td>
+        <td>${name(g, 'a')}</td><td><span class="box">${L.isFinal(g) ? g.sa : ''}</span></td>
+        <td>${name(g, 'b')}</td><td><span class="box">${L.isFinal(g) ? g.sb : ''}</span></td></tr>`).join('')}
+      ${L.isManual(doc.format) ? Array.from({ length: 6 }, () => `<tr><td></td><td></td><td>${h(doc.format.rrName || '')} (write in)</td><td></td><td><span class="box"></span></td><td></td><td><span class="box"></span></td></tr>`).join('') : ''}
+      </tbody></table>
+      <h2>Standings</h2>${V.standingsTables(doc, {})}
+      <h2>Bracket</h2>${V.bracket(doc)}
+      <h2>Teams</h2>
+      <table class="ptbl"><thead><tr><th>Team</th><th>Charity</th><th>Roster</th></tr></thead><tbody>
+      ${doc.teams.map(t => `<tr><td><b>${h(t.name)}</b></td><td>${h(t.charity)}</td><td>${h((t.roster || []).join(', '))}</td></tr>`).join('')}</tbody></table>
+      <div class="page"></div>
+      ${head('BEC Eating Contest · paper tally')}
+      <p>8 minutes + 30 seconds chewing. Count to the nearest half. Printed ${h(stamp)}.</p>
+      <table class="ptbl"><thead><tr><th>Contestant</th><th>Judge</th><th>Tally (one mark per sandwich)</th><th>Live count now</th><th>Final</th><th>Eat-off</th></tr></thead><tbody>
+      ${state.contestants.map(c => `<tr><td><b>${h(c.name)}</b></td><td>${c.judge || ''} ${h(judges[c.judge] || '')}</td><td style="height:38px;width:38%"></td>
+        <td>${L.fmtCount(c.main)}</td><td><span class="box"></span></td><td><span class="box"></span></td></tr>`).join('')}
+      </tbody></table>
+      <h2>Rules</h2>${PP.rulesHtml()}`;
+  })();
+  </script>
+</body>
+</html>

@@ -6,6 +6,7 @@ const publicRoutes = [
   "",
   "/events",
   "/cedars-fall-cup",
+  "/powder-puff",
   "/sports",
   "/merch",
   "/community",
