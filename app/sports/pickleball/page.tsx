@@ -213,6 +213,11 @@ export default function PickleballPage() {
         headingLevel="h2"
         className="soccer-section"
       >
+        <div className="cta-row">
+          <Link className="button ghost" href="/christmas-pickleball">
+            Christmas Pickleball Tournament
+          </Link>
+        </div>
         {loadingEvents ? <p className="muted">Loading tournaments...</p> : renderCards(byType.tournaments)}
       </Section>
 

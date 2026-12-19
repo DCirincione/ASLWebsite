@@ -300,6 +300,10 @@ export function EventDetailModal({ open, event, dateLabel, isRegistered = false,
     normalizedEventKey.includes("powder puff") ||
     /\bbec\b/.test(normalizedEventKey) ||
     /bacon\s+egg(?:\s+and)?\s+cheese/.test(normalizedEventKey);
+  const isChristmasPickleballEvent =
+    event.start_date === "2026-12-19" &&
+    /\bchristmas\b/i.test(event.title) &&
+    /\bpickleball\b/i.test(event.title);
   const shareUrl = isSundayLeague ? SUNDAY_LEAGUE_HREF : `/events?eventId=${encodeURIComponent(event.id)}`;
   const teamPlayers = whoIsPlayingPlayers?.filter((player) => player.teammates.length > 0) ?? [];
   const soloPlayers = whoIsPlayingPlayers?.filter((player) => player.teammates.length === 0) ?? [];
@@ -353,6 +357,11 @@ export function EventDetailModal({ open, event, dateLabel, isRegistered = false,
             {isPowderPuffEvent ? (
               <Link className="button ghost" href="/powder-puff">
                 Live Event Hub
+              </Link>
+            ) : null}
+            {isChristmasPickleballEvent ? (
+              <Link className="button ghost" href="/christmas-pickleball">
+                Tournament Hub
               </Link>
             ) : null}
             {event.registration_enabled ? (
