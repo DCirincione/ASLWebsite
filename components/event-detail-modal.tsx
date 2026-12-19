@@ -7,6 +7,7 @@ import { ShareEventButton } from "@/components/share-event-button";
 import { getSignupActionLabel, getSignupSubmittedLabel, getSignupUnavailableLabel } from "@/lib/event-signups";
 import { shouldShowPublicEventSignups } from "@/lib/public-event-signups";
 import { CEDARS_FALL_CUP_EVENT_ID } from "@/lib/cedars-fall-cup-shared";
+import { CHRISTMAS_PICKLEBALL_EVENT_ID } from "@/lib/christmas-pickleball-event";
 import { isRegularAslSundayLeagueEvent, SUNDAY_LEAGUE_HREF } from "@/lib/sunday-league";
 import { supabase } from "@/lib/supabase/client";
 import type { JsonValue } from "@/lib/supabase/types";
@@ -300,10 +301,7 @@ export function EventDetailModal({ open, event, dateLabel, isRegistered = false,
     normalizedEventKey.includes("powder puff") ||
     /\bbec\b/.test(normalizedEventKey) ||
     /bacon\s+egg(?:\s+and)?\s+cheese/.test(normalizedEventKey);
-  const isChristmasPickleballEvent =
-    event.start_date === "2026-12-19" &&
-    /\bchristmas\b/i.test(event.title) &&
-    /\bpickleball\b/i.test(event.title);
+  const isChristmasPickleballEvent = event.id === CHRISTMAS_PICKLEBALL_EVENT_ID;
   const shareUrl = isSundayLeague ? SUNDAY_LEAGUE_HREF : `/events?eventId=${encodeURIComponent(event.id)}`;
   const teamPlayers = whoIsPlayingPlayers?.filter((player) => player.teammates.length > 0) ?? [];
   const soloPlayers = whoIsPlayingPlayers?.filter((player) => player.teammates.length === 0) ?? [];

@@ -1,7 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
-import { getSupabaseServiceRole, isAdminOrOwner } from "@/lib/admin-route-auth";
+import { getAuthenticatedProfile, getSupabaseServiceRole, isAdminOrOwner } from "@/lib/admin-route-auth";
 import { createChristmasPickleballEngine } from "@/lib/christmas-pickleball-engine";
+import { CHRISTMAS_PICKLEBALL_EVENT_ID } from "@/lib/christmas-pickleball-event";
+import { canAccessAdminDashboard } from "@/lib/event-approval";
 
 const { E, report } = createChristmasPickleballEngine();
 const eventId = "XMAS-PB-2026";
@@ -23,15 +25,15 @@ function json(data, status = 200) {
   return NextResponse.json(data, { status, headers });
 }
 
-async function data(query) {
+async function data(query, missingMessage = "The live tournament database has not been set up yet.") {
   const result = await query;
   if (!result.error) return result.data;
   const { code, message } = result.error;
   if (/stale tournament version/i.test(message)) throw new RequestError("stale tournament version", 409);
-  if (/team session expired/i.test(message)) throw new RequestError(message, 401);
+  if (/(team|staff) session expired/i.test(message)) throw new RequestError(message, 401);
   if (code === "23505") throw new RequestError("That PIN is already in use.", 409);
   if (["42P01", "PGRST202", "PGRST205"].includes(code)) {
-    throw new RequestError("The live tournament database has not been set up yet.", 503);
+    throw new RequestError(missingMessage, 503);
   }
   throw new Error(message);
 }
@@ -68,8 +70,9 @@ function publicDocument(doc, teamId) {
     giveaway: {
       timer: giveaway.timer,
       prize: giveaway.prize,
-      draws: giveaway.draws.map(({ id, at, name, coal, prize, voided }) => ({
-        id, at, name: displayName(name), coal, prize, voided,
+      settings: { bags: giveaway.settings?.bags, coalBags: giveaway.settings?.coalBags },
+      draws: giveaway.draws.map(({ id, at, name, coal, prize, prizeAt, voided }) => ({
+        id, at, name: displayName(name), coal, prize, prizeAt, voided,
       })),
       entries: giveaway.entries.map(({ amount }) => ({ amount })),
     },
@@ -92,6 +95,96 @@ function publicDocument(doc, teamId) {
 
 const scoreNumber = n => Number.isInteger(n) && n >= 0 && n <= 200;
 
+function deskDocument(doc) {
+  if (!doc) return null;
+  const view = publicDocument(doc);
+  view.pinned = doc.pinned;
+  view.giveaway = doc.giveaway;
+  view.fifty = doc.fifty;
+  view.teams.forEach((team, index) => {
+    const source = doc.teams[index];
+    const { here, hereAt, paid, amount, method } = source.checkin;
+    team.checkin = { here, hereAt, paid, amount, method };
+    team.players = source.players.map(({ name, u18, boxWaiver, aldrichWaiver, guardian, waiverSig }) =>
+      ({ name, u18, boxWaiver, aldrichWaiver, guardian, waiverSig: !!waiverSig }));
+  });
+  return view;
+}
+
+function applyScore(doc, action, actor) {
+  const game = doc.games.find(item => item.id === action.gameId && item.status !== "void");
+  if (!game) throw new RequestError("That game is unavailable.");
+  const score = action.score;
+  const valid = game.bestOf === 3
+    ? Array.isArray(score?.sets) && score.sets.length >= 2 && score.sets.length <= 3 &&
+      score.sets.every(set => Array.isArray(set) && set.length === 2 && set.every(scoreNumber))
+    : scoreNumber(score?.a) && scoreNumber(score?.b);
+  if (!valid) throw new RequestError("Enter a complete, valid score.");
+  let outcome;
+  try {
+    outcome = report(doc, game.id, score, actor);
+  } catch (error) {
+    throw new RequestError(error.message);
+  }
+  E.resolveBracket(doc);
+  return {
+    area: "scores", gameId: game.id,
+    label: actor.kind === "staff" ? "Entered score" : outcome === "locked" ? "Confirmed score" : "Reported score",
+  };
+}
+
+function applyStaffAction(doc, action) {
+  if (action?.type === "score") return applyScore(doc, action, { kind: "staff" });
+  if (action?.type === "checkin" || action?.type === "checkin-waiver") {
+    const team = E.team(doc, action.teamId);
+    if (!team || team.status === "dropped") throw new RequestError("That team is unavailable.");
+    const { field, value, index } = action;
+    if (action.type === "checkin-waiver") {
+      const player = Number.isInteger(index) && team.players[index];
+      if (!player || !["boxWaiver", "aldrichWaiver", "guardian"].includes(field) || typeof value !== "boolean") {
+        throw new RequestError("Invalid waiver check-in.");
+      }
+      player[field] = value;
+    } else if (["here", "paid", "waiver"].includes(field) && typeof value === "boolean") {
+      if (field === "waiver") {
+        team.players.forEach(player => {
+          player.boxWaiver = value;
+          player.aldrichWaiver = value;
+          if (player.u18) player.guardian = value;
+        });
+      } else {
+        team.checkin[field] = value;
+        if (field === "here" && value) team.checkin.hereAt = Date.now();
+      }
+    } else {
+      throw new RequestError("Invalid check-in update.");
+    }
+    return { area: "checkin", label: `Updated check-in for ${team.name}` };
+  }
+  if (action?.type === "giveaway-entry" || action?.type === "raffle-sale") {
+    const name = typeof action.name === "string" ? action.name.trim() : "";
+    const amount = action.amount;
+    if (!name || name.length > 150 || !Number.isFinite(amount) || amount < 1 || amount > 10000) {
+      throw new RequestError("Enter a valid name and amount.");
+    }
+    const entry = { id: randomUUID(), name, amount, by: "Staff", at: Date.now() };
+    if (action.type === "giveaway-entry") {
+      const team = action.teamId ? E.team(doc, action.teamId) : null;
+      if (action.teamId && (!team || team.status === "dropped" || !team.players.some(player => player.name === name))) {
+        throw new RequestError("Choose a player on that team.");
+      }
+      doc.giveaway.entries.push({ ...entry, teamId: team?.id ?? null });
+      return { area: "giveaway", label: `Added giveaway entry for ${name}` };
+    }
+    if (!Number.isInteger(action.tickets) || action.tickets < 1 || action.tickets > 10000 ||
+        typeof action.nums !== "string" || action.nums.length > 150) throw new RequestError("Enter valid ticket details.");
+    doc.fifty ??= { sales: [], winner: null };
+    doc.fifty.sales.push({ ...entry, tickets: action.tickets, nums: action.nums });
+    return { area: "fifty", label: `Logged raffle sale for ${name}` };
+  }
+  throw new RequestError("This action requires an organizer account.", 403);
+}
+
 function applyPlayerAction(doc, teamId, action) {
   const team = E.team(doc, teamId);
   if (!E.active(team)) throw new RequestError("This team is no longer active.", 403);
@@ -99,22 +192,7 @@ function applyPlayerAction(doc, teamId, action) {
     if (!team.players.some(p => p.waiverSig || (p.boxWaiver && p.aldrichWaiver && (!p.u18 || p.guardian)))) {
       throw new RequestError("Sign a player waiver before reporting a score.");
     }
-    const game = doc.games.find(item => item.id === action.gameId && item.status !== "void");
-    if (!game) throw new RequestError("That game is unavailable.");
-    const score = action.score;
-    const valid = game.bestOf === 3
-      ? Array.isArray(score?.sets) && score.sets.length >= 2 && score.sets.length <= 3 &&
-        score.sets.every(set => Array.isArray(set) && set.length === 2 && set.every(scoreNumber))
-      : scoreNumber(score?.a) && scoreNumber(score?.b);
-    if (!valid) throw new RequestError("Enter a complete, valid score.");
-    let outcome;
-    try {
-      outcome = report(doc, game.id, score, { kind: "team", teamId });
-    } catch (error) {
-      throw new RequestError(error.message);
-    }
-    E.resolveBracket(doc);
-    return { area: "scores", label: outcome === "locked" ? "Confirmed score" : "Reported score", gameId: game.id };
+    return applyScore(doc, action, { kind: "team", teamId });
   }
   if (action?.type === "waiver") {
     const player = Number.isInteger(action.index) && team.players[action.index];
@@ -158,22 +236,20 @@ function photoAction(doc, teamId, admin, action) {
 }
 
 async function signupFeed(db) {
-  const events = await data(db.from("events").select("id,title").eq("start_date", eventDate));
-  const matching = events.filter(({ title }) => /\bchristmas\b/i.test(title) && /\bpickleball\b/i.test(title));
-  if (matching.length !== 1) {
-    throw new RequestError("The signup feed needs one Christmas Pickleball event dated December 19, 2026. You can add teams or import a roster in the desk meantime.");
-  }
-  const rows = await data(db.from("event_submissions").select("id,name,email,answers").eq("event_id", matching[0].id).order("created_at"));
+  const rows = await data(db.from("event_submissions").select("id,name,email,answers")
+    .eq("event_id", CHRISTMAS_PICKLEBALL_EVENT_ID).order("created_at").order("id"));
   return rows.map(({ id, name, email, answers }) => {
-    const { team_name: teamName, teammate_full_name: teammate, division } = answers ?? {};
+    const { team_name: teamName, player_2_full_name: teammate, division, rate_your_team_skill_1_10: skill } = answers ?? {};
     const cleanDivision = typeof division === "string" ? division.trim() : "";
     if (![name, teamName, teammate].every(value => typeof value === "string" && value.trim()) ||
         !/^(competitive|casual)\b/i.test(cleanDivision)) {
-      throw new RequestError("A signup is missing a team name, teammate name, or Competitive/Casual division. Check the registration fields or import the roster.");
+      throw new RequestError("An Events signup is missing a team name, Player 2 Full Name, or division.");
     }
+    const rating = Number(skill);
     return {
       registrationId: id, teamName: teamName.trim(), division: cleanDivision, email,
-      rating: 0, players: [{ name: name.trim() }, { name: teammate.trim() }],
+      rating: Number.isInteger(rating) && rating >= 1 && rating <= 10 ? rating : 0,
+      players: [{ name: name.trim() }, { name: teammate.trim() }],
     };
   });
 }
@@ -197,19 +273,38 @@ export async function POST(request) {
       }
       return json(await data(db.rpc("xmas_pb_login", { p_team: body.teamId, p_pin: body.pin })));
     }
+    if (op === "staff-login") {
+      if (typeof body.pin !== "string" || !pinPattern.test(body.pin)) throw new RequestError("Enter the four-digit staff PIN.");
+      return json(await data(db.rpc("xmas_pb_staff_login", { p_pin: body.pin }),
+        "Staff PIN sign-in is awaiting the tournament database update."));
+    }
+    if (op === "desk") {
+      const profile = await getAuthenticatedProfile(request);
+      if (!profile) throw new RequestError("Sign in to Aldrich Sports to open the front desk.", 401);
+      if (!canAccessAdminDashboard(profile.role)) {
+        throw new RequestError("This Aldrich Sports account needs an admin or owner role to open the front desk.", 403);
+      }
+      return json({ role: "admin" });
+    }
     const teamToken = request.headers.get("x-tournament-session");
+    const staffHeader = request.headers.get("x-tournament-staff");
+    const staffToken = staffHeader && tokenPattern.test(staffHeader) ? staffHeader : null;
     const admin = request.headers.has("authorization") && await isAdminOrOwner(request);
     const token = teamToken && tokenPattern.test(teamToken) ? teamToken : null;
     if (op === "logout") {
       if (token) await data(db.rpc("xmas_pb_logout", { p_token: token }));
+      if (staffToken) await data(db.rpc("xmas_pb_staff_logout", { p_token: staffToken }));
       return json(null);
     }
     if (!admin && request.headers.has("x-tournament-organizer")) {
       throw new RequestError("Organizer sign-in expired. Sign in to Aldrich Sports again.", 403);
     }
-    if (op === "desk") {
-      if (!admin) throw new RequestError("Sign in to the Aldrich site as an admin or owner first.", 403);
-      return json({ role: "admin" });
+    if (op === "staff-pin") {
+      if (!admin) throw new RequestError("Organizer access is required.", 403);
+      if (typeof body.pin !== "string" || !pinPattern.test(body.pin)) throw new RequestError("Enter a four-digit staff PIN.");
+      await data(db.rpc("xmas_pb_staff_set_pin", { p_pin: body.pin }),
+        "Run the tournament staff PIN migration before setting a PIN.");
+      return json(null);
     }
     if (op === "pins" || op === "pin" || op === "feed" || op === "history" || op === "save-history") {
       if (!admin) throw new RequestError("Organizer access is required.", 403);
@@ -243,8 +338,11 @@ export async function POST(request) {
 
     const teamId = token ? await data(db.rpc("xmas_pb_session_team", { p_token: token })) : null;
     if (teamToken && !teamId) throw new RequestError("Team session expired. Sign in again.", 401);
+    const staff = staffToken ? await data(db.rpc("xmas_pb_staff_session", { p_token: staffToken })) : false;
+    if (staffHeader && !staff) throw new RequestError("Staff session expired. Sign in again.", 401);
     const state = await data(db.from("xmas_pb_event").select("doc,version").eq("id", eventId).single());
-    if (op === "doc") return json(admin ? state.doc : publicDocument(state.doc, teamId));
+    const visible = doc => admin ? doc : staff ? deskDocument(doc) : publicDocument(doc, teamId);
+    if (op === "doc") return json(visible(state.doc));
     if (op === "photos") {
       const teams = state.doc?.teams ?? [];
       const allowed = teams.filter(team => admin || (E.active(team) && (team.photoApproved || team.id === teamId)));
@@ -254,7 +352,7 @@ export async function POST(request) {
       return json(Object.fromEntries(rows.filter(row => row[column]).map(row => [row.team_id, row[column]])));
     }
     if (op !== "save") throw new RequestError("Unknown tournament request.");
-    if (!admin && !teamId) throw new RequestError("Sign in with your team PIN first.", 401);
+    if (!admin && !staff && !teamId) throw new RequestError("Sign in with your team PIN first.", 401);
     if (body.base !== state.version) throw new RequestError("stale tournament version", 409);
 
     const action = body.action;
@@ -262,7 +360,9 @@ export async function POST(request) {
     if (!doc) throw new RequestError("The organizer needs to set up the roster first.", 409);
     let photo = null;
     let log = null;
-    if (action?.type === "photo" || action?.type === "photo-message") {
+    if (staff && !admin) {
+      log = applyStaffAction(doc, action);
+    } else if (action?.type === "photo" || action?.type === "photo-message") {
       photo = photoAction(doc, teamId, admin, action);
       log = { area: "photos", label: action.type === "photo" ? "Updated team photo" : "Updated team photo message" };
     } else if (!admin) {
@@ -273,12 +373,16 @@ export async function POST(request) {
     doc.version = state.version + 1;
     doc.updatedAt = Date.now();
     if (log) {
-      Object.assign(log, { id: randomUUID(), at: doc.updatedAt, who: teamId ? E.team(doc, teamId).name : "Admin", undoable: false });
+      Object.assign(log, { id: randomUUID(), at: doc.updatedAt, who: admin ? "Admin" : staff ? "Staff" : E.team(doc, teamId).name, undoable: false });
     }
-    await data(db.rpc("xmas_pb_save", {
-      p_base: state.version, p_doc: doc, p_team: admin ? null : teamId, p_token: token, p_photo: photo, p_log: log,
-    }));
-    return json(admin ? doc : publicDocument(doc, teamId));
+    if (staff && !admin) {
+      await data(db.rpc("xmas_pb_staff_save", { p_base: state.version, p_doc: doc, p_token: staffToken, p_log: log }));
+    } else {
+      await data(db.rpc("xmas_pb_save", {
+        p_base: state.version, p_doc: doc, p_team: admin ? null : teamId, p_token: token, p_photo: photo, p_log: log,
+      }));
+    }
+    return json(visible(doc));
   } catch (error) {
     if (error instanceof RequestError) return json({ error: error.message }, error.status);
     console.error("Christmas Pickleball API:", error.message);

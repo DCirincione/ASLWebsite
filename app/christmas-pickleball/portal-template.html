@@ -626,6 +626,7 @@ function SiteAdapter() {
     }
     if (s.role === 'admin' && op !== 'logout') headers['X-Tournament-Organizer'] = '1';
     if (s.role === 'team' && s.token && op !== 'login') headers['X-Tournament-Session'] = s.token;
+    if (s.role === 'staff' && s.token && op !== 'staff-login') headers['X-Tournament-Staff'] = s.token;
     let response;
     try {
       response = await fetch('/api/christmas-pickleball', { method: 'POST', headers, body: JSON.stringify({ op, ...fields }) });
@@ -636,9 +637,9 @@ function SiteAdapter() {
     }
     const result = await response.json();
     if (!response.ok) {
-      if (response.status === 401 && s.role === 'team' && s.token === session().token) {
+      if (response.status === 401 && ['team', 'staff'].includes(s.role) && s.token === session().token && !['desk', 'login', 'staff-login'].includes(op)) {
         SS.set('session', null);
-        location.replace('#login');
+        location.replace(s.role === 'staff' ? '#admin' : '#login');
         if (op === 'doc') {
           if (subs.size) location.reload();
           return call('doc');
@@ -681,11 +682,12 @@ function SiteAdapter() {
     saveSnapshot: entry => call('save-history', { kind: 'snapshot', entry }),
     getPhotos: () => call('photos'),
     getCards: () => call('photos', { cards: true }),
-    verify: async (_kind, teamId, pin) => {
-      const result = await call('login', { teamId, pin });
+    verify: async (kind, teamId, pin) => {
+      const result = await (kind === 'desk' ? call('staff-login', { pin }) : call('login', { teamId, pin }));
       return { ...result, until: result.until ? Date.parse(result.until) : 0 };
     },
     desk: () => call('desk', {}, true),
+    setStaffPin: pin => call('staff-pin', { pin }),
     logout: () => call('logout'),
     pins: () => call('pins'),
     setPin: (_doc, teamId, pin) => call('pin', { teamId, pin }),
@@ -698,20 +700,25 @@ function SiteAdapter() {
 const Store = {
   doc: null, log: [], photos: {}, cards: {}, cardsOn: false, adapter: null, subs: new Set(), busy: false, error: null,
   session() { return SS.get('session'); },
-  setSession(s) { SS.set('session', s); this.emit('session'); },
+  setSession(s) { SS.set('session', s); this.sessionVersion = (this.sessionVersion || 0) + 1; this.emit('session'); },
   async refreshSession(s) {
     this.setSession(s);
     if (this.adapter.demo) return;
-    const prev = this.doc;
-    const doc = await this.adapter.loadDoc();
+    const version = this.sessionVersion, prev = this.doc;
+    const [doc, photos, cards, log] = await Promise.all([
+      this.adapter.loadDoc(), this.adapter.getPhotos(),
+      this.cardsOn ? this.adapter.getCards() : {}, this.adapter.loadLog(),
+    ]);
+    if (this.sessionVersion !== version || this.role() !== s?.role) return;
     if (doc) this.doc = Store.migrate(doc);
-    this.photos = await this.adapter.getPhotos();
-    this.cards = this.cardsOn ? await this.adapter.getCards() : {};
-    this.log = await this.adapter.loadLog();
+    this.photos = photos;
+    this.cards = cards;
+    this.log = log;
     this.emit('doc', prev);
   },
   who() { const s = this.session(); if (!s) return 'Public'; if (s.role === 'team') { const t = E.team(this.doc, s.teamId); return 'Team ' + (t ? t.name : s.teamId); } return (s.role === 'admin' ? 'Admin' : 'Staff') + (s.name ? ' (' + s.name + ')' : ''); },
   role() { const s = this.session(); return s ? s.role : null; },
+  staffAction(action) { return this.role() === 'staff' && !this.adapter.demo ? action : undefined; },
   can(perm) {
     const r = this.role();
     if (r === 'admin') return true;
@@ -1226,7 +1233,7 @@ U.scoreDialog = async (id, actor) => {
       const rep = read(bg);
       const label = actor.kind === 'team' ? `${U.tname(actor.teamId)} reported ${A1} vs ${B1}` : `${locked ? 'Corrected' : 'Entered'} score ${A1} vs ${B1}`;
       let res;
-      const action = !S.adapter.demo && actor.kind === 'team'
+      const action = !S.adapter.demo && ['team', 'staff'].includes(actor.kind)
         ? { type: 'score', gameId: id, score: rep.sets
           ? { sets: rep.sets.filter(([a, b]) => a !== '' && b !== '').map(([a, b]) => [+a, +b]) }
           : { a: +rep.a, b: +rep.b } }
@@ -1243,15 +1250,16 @@ U.scoreDialog = async (id, actor) => {
 
 /* ---------- top bar & chrome ---------- */
 U.logo = (h) => `<img src="${root.ASSETS.aldrich}" alt="Aldrich Sports" style="height:${h || 40}px">`;
+U.teamHref = () => S.role() === 'team' ? '#team-' + encodeURIComponent(S.session().teamId) : '#login';
 U.topbar = (sub) => {
   const d = D(), c = S.connection(), sess = S.session();
   const ann = d.announce && d.announce.until > Date.now() ? `<div class="banner" role="status">${esc(d.announce.text)}</div>` : '';
   const frz = d.settings.frozen ? `<div class="banner frozen" role="status">Scoring is paused by the tournament desk. Scores will open again shortly.</div>` : '';
-  return `<header class="top"><div class="wrap">${/^#(admin|door|login|team|print|pins)/.test(location.hash) ? '<button class="top-back" data-a="go-back" aria-label="Back"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Back</span></button>' : ''}<a class="brand" href="#live">${U.logo(40)}<span><b>Christmas Pickleball</b><small>${esc(sub || 'Live tournament')}</small></span></a><span class="grow"></span>
+  return `<header class="top"><div class="wrap">${['admin', 'door', 'login', 'team', 'waiver', 'print', 'pins'].includes(U.route().name) ? '<button type="button" class="top-back" data-a="go-back" aria-label="Back"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Back</span></button>' : ''}<a class="brand" href="#live">${U.logo(40)}<span><b>Christmas Pickleball</b><small>${esc(sub || 'Live tournament')}</small></span></a><span class="grow"></span>
   <span role="status" class="conn ${S.adapter.demo ? 'preview-conn' : c === 'live' ? '' : 're'}" title="${S.adapter.demo ? 'Sample tournament data stored in this browser.' : c === 'live' ? 'Connected. Updates appear on their own.' : 'Signal dropped. Showing the last data; it catches up by itself.'}"><span class="dot"></span>${S.adapter.demo ? 'Preview' : c === 'live' ? 'Live' : 'Reconnecting'}</span>
   ${sess ? `<button class="btn sm ghost" data-a="logout">Sign out</button>` : ''}</div></header>${S.adapter.demo ? '<div class="banner">Preview with sample teams and scores. Use practice data only.</div>' : ''}${ann}${frz}`;
 };
-U.footer = () => `<footer class="wrap"><div class="row between"><span>${esc(D().meta.cause)} · Aldrich Sports × Box Pickleball</span><span class="row"><a href="#login">I'm a team</a><a href="#admin">Desk</a><a href="#tv">TV screens</a><a href="#print">Print backup</a><a href="/sports/pickleball">Aldrich Sports</a></span></div></footer>`;
+U.footer = () => `<footer class="wrap"><div class="row between"><span>${esc(D().meta.cause)} · Aldrich Sports × Box Pickleball</span><span class="row"><a href="${U.teamHref()}">I'm a team</a><a href="#admin">Desk</a><a href="#tv">TV screens</a><a href="#print">Print backup</a><a href="/sports/pickleball">Aldrich Sports</a></span></div></footer>`;
 
 /* ---------- demo controls ---------- */
 U.demoPanel = () => {
@@ -1303,7 +1311,30 @@ document.addEventListener('click', e => {
 document.addEventListener('input', e => { const el = e.target.closest('[data-in]'); if (!el) return; const f = U.on[el.dataset.in]; if (f) f(el.value, el, e); });
 document.addEventListener('change', e => { const el = e.target.closest('[data-ch]'); if (!el) return; const f = U.on[el.dataset.ch]; if (f) f(el.type === 'checkbox' ? el.checked : el.value, el, e); });
 
-U.on['go-back'] = () => { const p = U.prevHash; location.hash = p && p !== location.hash && !/^#(tv|court|screen)/.test(p) ? p : '#live'; };
+U.on['go-back'] = () => {
+  const { name, arg } = U.route();
+  if (name === 'login' && U.ui.pick) {
+    U.ui.pick = null;
+    U.render();
+    document.getElementById('team-q')?.focus();
+    return;
+  }
+  if (name === 'team' && U.ui.wvForce === arg) {
+    U.ui.wvForce = null;
+    U.on['wv-clear']();
+    U.render();
+    document.querySelector('[data-a="wv-open"]')?.focus();
+    return;
+  }
+  if (name === 'door' && S.can('desk')) {
+    U.ui.adminTab = 'live';
+    location.replace('#admin');
+    return;
+  }
+  const fromPrint = name === 'print' || name === 'pins';
+  if (name === 'pins' && arg && S.role() === 'admin') location.replace('#pins');
+  else location.replace(fromPrint && S.can('desk') ? '#admin' : '#live');
+};
 U.on.logout = async () => {
   try { if (!S.adapter.demo) await S.adapter.logout(); } catch (e) {}
   U.pinCache = {};
@@ -1350,24 +1381,22 @@ const E = root.E, S = root.Store, U = root.U, esc = U.esc, A = U.A, ui = U.ui, D
 
 /* ---------- desk login ---------- */
 const NAMES = ['Francis', 'Joe', 'Andrew'];
+U.pinKeypad = (action, label) => `<div class="lg-pad" role="group" aria-label="${label}">
+  ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button id="${action}-${n}" type="button" data-a="${action}" data-k="${n}">${n}</button>`).join('')}
+  <button id="${action}-back" type="button" class="alt" data-a="${action}" data-k="back" aria-label="Delete last digit">⌫</button>
+  <button id="${action}-0" type="button" data-a="${action}" data-k="0">0</button>
+  <button id="${action}-clear" type="button" class="alt" data-a="${action}" data-k="clear" aria-label="Clear PIN">Clear</button>
+</div>`;
 U.views.admin = () => {
-  if (!S.can('desk') && !S.adapter.demo) {
-    return U.topbar('Front desk') + `<main class="wrap pad2"><section class="glass pad2 stack" style="max-width:520px;margin:auto">
-      <h2>Front desk</h2><p>Sign in to Aldrich Sports as an admin or owner, then open the desk.</p>
-      <div id="desk-access-message" role="status"></div>
-      <div class="row"><button class="btn gold" data-a="site-desk">Open front desk</button><a class="btn" href="/">Aldrich Sports sign-in</a></div>
-    </section></main>`;
-  }
   if (!S.can('desk')) {
     const nm = ui.loginName || S.LS.get('deskName', ''), code = ui.loginCode || '';
     return U.topbar('Front desk') + `<main class="wrap" style="max-width:520px;padding-top:28px"><div class="glass pad2 stack lg-box" style="text-align:center">
-  <div class="lbl">Front desk</div><h2 style="margin:0">Who's signing in?</h2>
-  <div class="lg-names">${NAMES.concat(['Staff']).map(n => `<button class="lg-name ${nm === n ? 'on' : ''}" data-a="lg-name" data-n="${n}">${n}</button>`).join('')}</div>
-  <div class="lbl">Enter your code</div>
+  <div class="lbl">Front desk</div><h2 style="margin:0">${S.adapter.demo ? "Who's signing in?" : 'Enter staff PIN'}</h2>
+  ${S.adapter.demo ? `<div class="lg-names">${NAMES.concat(['Staff']).map(n => `<button class="lg-name ${nm === n ? 'on' : ''}" data-a="lg-name" data-n="${n}">${n}</button>`).join('')}</div><div class="lbl">Enter your code</div>` : '<p class="small mute">Use the four-digit PIN from your tournament organizer.</p>'}
   <div class="lg-dots" aria-live="polite">${[0, 1, 2, 3].map(k => `<i class="${k < code.length ? 'on' : ''}"></i>`).join('')}</div>
-  <div id="desk-msg" class="flag small" style="min-height:20px">${esc(ui.loginMsg || '')}</div>
-  <div class="lg-pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-a="lg-key" data-k="${n}">${n}</button>`).join('')}<button class="alt" data-a="lg-key" data-k="back" aria-label="Delete">⌫</button><button data-a="lg-key" data-k="0">0</button><button class="alt" data-a="lg-key" data-k="clear" aria-label="Clear">Clear</button></div>
- 
+  <div id="desk-msg" class="flag small" role="status" style="min-height:20px">${esc(ui.loginMsg || '')}</div>
+  ${U.pinKeypad('lg-key', 'Staff PIN keypad')}
+  ${S.adapter.demo ? '' : `<div class="row" style="justify-content:center"><a class="btn ghost" href="/christmas-pickleball/sign-in">Organizer sign-in</a>${ui.deskPending ? '<span class="small mute" role="status">Checking organizer account…</span>' : ''}</div><p class="small mute" role="status">${esc(ui.deskMessage || '')}</p>`}
   </div></main>`;
   }
   return deskConsole();
@@ -1379,10 +1408,11 @@ U.views.start = () => {
 U.on['enter-public'] = () => { try { sessionStorage.setItem('xmas-entered', '1'); } catch (e) {} location.hash = '#live'; };
 U.on['lg-name'] = ds => { ui.loginName = ds.n; U.render(); };
 U.on['lg-key'] = ds => {
+  if (ui.pinPending) return;
   let c = ui.loginCode || '';
   if (ds.k === 'back') c = c.slice(0, -1); else if (ds.k === 'clear') c = ''; else if (c.length < 4) c += ds.k;
   ui.loginCode = c; ui.loginMsg = ''; U.render();
-  if (c.length === 4) setTimeout(() => U.on['desk-login'](), 120);
+  if (c.length === 4) setTimeout(() => { if (ui.loginCode === c) U.on['desk-login'](); }, 120);
 };
 document.addEventListener('keydown', e => {
   if (S.can('desk') || !/^#(admin|door|start)/.test(location.hash) || /INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '') || document.querySelector('.modal-bg')) return;
@@ -1390,28 +1420,52 @@ document.addEventListener('keydown', e => {
 });
 U.views.door = () => { ui.adminTab = 'door'; return U.views.admin(); };
 U.on['desk-login'] = async () => {
+  if (ui.pinPending || S.can('desk')) return;
   const code = ui.loginCode || '', name = ui.loginName || S.LS.get('deskName', '');
-  const fail = m => { ui.loginMsg = m; ui.loginCode = ''; U.render(); };
-  if (!name) return fail('Tap your name first.');
-  let r; try { r = await S.verify('desk', null, code); } catch (e) { return fail(e.message); }
-  if (r.locked) return fail(`Too many wrong tries. Locked until ${U.time(r.until)}. The admin has been alerted.`);
-  if (!r.ok) return fail(`Wrong code. ${r.left} tries left before a 5-minute lock.`);
-  S.LS.set('deskName', name); ui.loginCode = ''; ui.loginMsg = '';
-  S.setSession({ role: r.role, name: name === 'Staff' ? '' : name, token: r.token });
-  try { S.log = await S.adapter.loadLog(); } catch (e) {}
-  U.toast(r.role === 'admin' ? `Hello ${name}` : 'Signed in as staff');
-  U.render();
+  if (!/^\d{4}$/.test(code)) return;
+  const fail = message => { ui.loginMsg = message; ui.loginCode = ''; U.render(); };
+  if (S.adapter.demo && !name) return fail('Tap your name first.');
+  ui.pinPending = true;
+  try {
+    const result = await S.verify('desk', null, code);
+    if (result.configured === false) return fail('Ask an organizer to set the staff PIN in Desk Settings.');
+    if (result.locked) return fail(`Too many wrong tries. Try again at ${U.time(result.until)}.`);
+    if (!result.ok) return fail(`Wrong PIN. ${result.left} tries left.`);
+    if (S.role() === 'admin' || !['admin', 'door', 'start'].includes(U.route().name)) return;
+    if (S.adapter.demo) S.LS.set('deskName', name);
+    ui.loginCode = ''; ui.loginMsg = '';
+    const previous = S.session();
+    try {
+      await S.refreshSession({ role: result.role, name: S.adapter.demo && name !== 'Staff' ? name : '', token: result.token });
+    } catch (e) {
+      if (S.role() !== 'admin') S.setSession(previous);
+      throw e;
+    }
+    U.toast(result.role === 'admin' ? `Hello ${name}` : 'Signed in as staff');
+    U.render();
+  } catch (e) {
+    fail(e.message);
+  } finally {
+    ui.pinPending = false;
+  }
 };
 
 U.on['site-desk'] = async () => {
+  if (S.adapter.demo || S.role() === 'admin' || ui.deskPending) return;
+  const previous = S.session();
+  ui.deskPending = true;
+  ui.deskMessage = 'Checking your Aldrich Sports account…';
+  U.render();
   try {
     await S.adapter.desk();
+    if (!['admin', 'door'].includes(U.route().name)) return;
     await S.refreshSession({ role: 'admin' });
-    U.render();
   } catch (e) {
-    S.setSession(null);
-    const message = document.getElementById('desk-access-message');
-    if (message) message.textContent = e.message;
+    if (S.session()?.role === 'admin') S.setSession(previous);
+    ui.deskMessage = e.message.startsWith('Sign in to Aldrich Sports to open') ? '' : e.message;
+  } finally {
+    ui.deskPending = false;
+    U.render();
   }
 };
 
@@ -1519,7 +1573,7 @@ U.adminTabs.door = () => {
   const list = all.filter(t => match(t, q)).filter(t => ui.doorFilter === 'all' || (ui.doorFilter === 'missing' ? !t.checkin.here : flagsOf(t).length)).sort((a, b) => a.name.localeCompare(b.name));
   const here = all.filter(t => t.checkin.here).length, flagged = all.filter(t => flagsOf(t).length).length;
   return `<section class="glass pad stack"><div class="row between"><div><span class="lbl">Check-in</span><h2>${here} of ${all.length} teams here</h2></div>
-    <div class="row">${S.role() === 'admin' ? '<button class="btn sm" data-a="feed-sync">Pull new signups</button><button class="btn sm" data-a="walkup">+ Late walk-up team</button>' : ''}</div></div>
+    <div class="row">${S.role() === 'admin' ? '<button class="btn sm" data-a="feed-sync">Sync Events signups</button><button class="btn sm" data-a="walkup">+ Late walk-up team</button>' : ''}</div></div>
     <input id="door-q" type="search" placeholder="Search team or player" value="${esc(q)}" data-in="q" autocomplete="off" style="font-size:18px">
     <div class="row">${[['all', 'All teams'], ['missing', 'Not here yet (' + (all.length - here) + ')'], ['flags', 'Red flags (' + flagged + ')']].map(([k, l]) => `<button class="tab ${ui.doorFilter === k ? 'on' : ''}" data-a="door-f" data-k="${k}">${l}</button>`).join('')}</div></section>
   <div style="margin-top:12px" id="door-list">${list.map(t => doorCard(d, t)).join('') || '<div class="list-empty glass">No teams match.</div>'}</div>`;
@@ -1535,7 +1589,7 @@ function doorCard(d, t) {
     <button class="btn sm ghost" data-a="door-open" data-id="${t.id}" aria-expanded="${open}">${open ? 'Less' : 'More'}</button></div>
   <div class="ck-row">${tog('here', c.here, 'Arrived')}${tog('paid', c.paid, 'Paid')}${tog('waiver', wv, 'Waivers')}</div>
   ${open ? `<div class="pad" style="padding:10px 0 0">
-    <div class="grid g2">${t.players.map((p, i) => `<div><b>${esc(p.name)}</b>${p.u18 ? ' <span class="pill warn">Under 18</span>' : ''}${p.waiverSig ? ` <button class="btn sm ghost" data-a="wv-view" data-id="${t.id}" data-i="${i}">Signed online ✓ view</button>` : ''}
+    <div class="grid g2">${t.players.map((p, i) => `<div><b>${esc(p.name)}</b>${p.u18 ? ' <span class="pill warn">Under 18</span>' : ''}${p.waiverSig && S.role() === 'admin' ? ` <button class="btn sm ghost" data-a="wv-view" data-id="${t.id}" data-i="${i}">Signed online ✓ view</button>` : ''}
         <label class="check"><input type="checkbox" ${p.boxWaiver ? 'checked' : ''} data-ch="cip" data-id="${t.id}" data-i="${i}" data-k="boxWaiver"> Box Pickleball waiver</label>
         <label class="check"><input type="checkbox" ${p.aldrichWaiver ? 'checked' : ''} data-ch="cip" data-id="${t.id}" data-i="${i}" data-k="aldrichWaiver"> Aldrich waiver</label>
         ${p.u18 ? `<label class="check"><input type="checkbox" ${p.guardian ? 'checked' : ''} data-ch="cip" data-id="${t.id}" data-i="${i}" data-k="guardian"> Guardian signed</label>` : ''}</div>`).join('')}</div><hr>
@@ -1551,11 +1605,11 @@ U.on['ck-tog'] = ds => {
     if (k === 'here') { x.checkin.here = to; if (to) x.checkin.hereAt = Date.now(); }
     else if (k === 'paid') x.checkin.paid = to;
     else x.players.forEach(p => { p.boxWaiver = to; p.aldrichWaiver = to; if (p.u18) p.guardian = to; });
-  }, { area: 'checkin' });
+  }, { area: 'checkin', action: S.staffAction({ type: 'checkin', teamId: t.id, field: k, value: to }) });
 };
 U.on['door-open'] = ds => { ui.open = ui.open === ds.id ? null : ds.id; U.render(); };
 U.on.ci = (v, el) => { const t = E.team(D(), el.dataset.id), k = el.dataset.k; const val = k === 'amount' ? +v : v; U.run(`Check-in: ${t.name} ${k === 'here' ? (v ? 'is here' : 'not here') : k === 'paid' ? (v ? 'paid' : 'marked unpaid') : k + ' → ' + v}`, d => { const x = E.team(d, t.id); x.checkin[k] = val; if (k === 'here' && v) x.checkin.hereAt = Date.now(); if (k === 'paid' && v && !x.checkin.amount) x.checkin.amount = d.settings.fee * 2; }, { area: 'checkin' }); };
-U.on.cip = (v, el) => { const t = E.team(D(), el.dataset.id), p = t.players[+el.dataset.i], k = el.dataset.k; U.run(`Check-in: ${p.name} ${({ boxWaiver: 'Box waiver', aldrichWaiver: 'Aldrich waiver', guardian: 'guardian signature' })[k]} ${v ? 'signed' : 'unchecked'}`, d => { E.team(d, t.id).players[+el.dataset.i][k] = v; }, { area: 'checkin' }); };
+U.on.cip = (v, el) => { const t = E.team(D(), el.dataset.id), p = t.players[+el.dataset.i], k = el.dataset.k; U.run(`Check-in: ${p.name} ${({ boxWaiver: 'Box waiver', aldrichWaiver: 'Aldrich waiver', guardian: 'guardian signature' })[k]} ${v ? 'signed' : 'unchecked'}`, d => { E.team(d, t.id).players[+el.dataset.i][k] = v; }, { area: 'checkin', action: S.staffAction({ type: 'checkin-waiver', teamId: t.id, index: +el.dataset.i, field: k, value: v }) }); };
 
 /* signup feed (Danny's real feed plugs into Store.feed) */
 /* ---------- placing a late / moved team ---------- */
@@ -1818,7 +1872,7 @@ U.adminTabs.teams = () => {
   const pending = d.teams.filter(t => t.photoV && S.photos[t.id] && !t.photoApproved);
   S.loadCards();
   const list = d.teams.filter(t => match(t, q)).sort((a, b) => a.div.localeCompare(b.div) || a.name.localeCompare(b.name));
-  return `<section class="glass pad stack"><div class="row between"><h2>Teams & PINs</h2><div class="row"><button class="btn sm" data-a="walkup">+ Add team</button><button class="btn sm" data-a="swap-players">Swap players</button><button class="btn sm" data-a="sub-player">Sub a player</button><button class="btn sm" data-a="combine-teams">Combine teams</button><button class="btn sm gold" data-a="pins-copy">Copy readable PIN list</button><button class="btn sm" data-a="pins-toggle">${ui.showPins ? 'Hide PINs' : 'Show all PINs'}</button><button class="btn sm" data-a="pin-csv">Private PIN CSV</button><a class="btn sm" href="#pins">Print PIN cards</a></div></div>
+  return `<section class="glass pad stack"><div class="row between"><h2>Teams & PINs</h2><div class="row"><button class="btn sm gold" data-a="feed-sync">Sync Events signups</button><button class="btn sm" data-a="walkup">+ Add team</button><button class="btn sm" data-a="swap-players">Swap players</button><button class="btn sm" data-a="sub-player">Sub a player</button><button class="btn sm" data-a="combine-teams">Combine teams</button><button class="btn sm gold" data-a="pins-copy">Copy readable PIN list</button><button class="btn sm" data-a="pins-toggle">${ui.showPins ? 'Hide PINs' : 'Show all PINs'}</button><button class="btn sm" data-a="pin-csv">Private PIN CSV</button><a class="btn sm" href="#pins">Print PIN cards</a></div></div>
     <p class="small mute" style="margin:0">PINs only ever appear on this admin screen. Each team has one 4-digit PIN that both partners share.</p>
     <input id="team-q" aria-label="Search teams" type="search" placeholder="Search team or player" value="${esc(q)}" data-in="q"></section>
   ${pending.length ? `<section class="glass pad stack" style="margin-top:12px"><div class="row between"><span class="lbl">Ugly sweater photos waiting for your OK (${pending.length})</span><span class="small mute">Nothing goes on the TVs until you approve it.</span></div>
@@ -1961,7 +2015,10 @@ U.adminTabs.settings = () => {
   return `<div class="grid g2">
   ${S.adapter.demo ? `<section class="glass pad2 stack"><span class="lbl">Codes</span><p class="small mute" style="margin:0">Admin code and staff code (4 digits). Staff can check in, add giveaway entries and help with scores. No resets, undos, bracket or timer changes.</p>
     <div class="row"><button class="btn" data-a="code" data-k="admin">Change admin code</button><button class="btn" data-a="code" data-k="staff">Change staff code</button></div>
-    <p class="tiny flag">Practice codes and PINs apply to this browser.</p></section>` : ''}
+    <p class="tiny flag">Practice codes and PINs apply to this browser.</p></section>` : `<section class="glass pad2 stack">
+    <span class="lbl">Staff desk access</span><p class="small mute">Workers use a shared four-digit PIN. Changing it signs out current staff.</p>
+    <button class="btn" data-a="staff-pin">Set or change staff PIN</button>
+  </section>`}
   <section class="glass pad2 stack"><span class="lbl">Game rules · apply only to games not yet played</span>
     <div class="tl"><span>Pool</span><span>to ${r.pool.to}, win by ${r.pool.winBy}, hard cap ${r.pool.cap}</span><span>Playoffs</span><span>to ${r.playoff.to}, win by ${r.playoff.winBy}</span><span>Finals</span><span>to ${r.final.to}, win by ${r.final.winBy}</span><span>Slot length</span><span>${s.slotMin} min</span><span>No-show score</span><span>${s.forfeit.join('-')}</span></div>
     <button class="btn" data-a="rules">Edit rules & slot length</button></section>
@@ -1972,7 +2029,7 @@ U.adminTabs.settings = () => {
   <section class="glass pad2 stack"><span class="lbl">Snapshots</span><p class="small mute" style="margin:0">An automatic snapshot every ${s.snapshotMin} minutes while an admin is signed in. Restore puts the whole event back the way it was.</p>
     <div class="row"><button class="btn gold" data-a="snap">Save snapshot now</button><button class="btn" data-a="snaps">Restore a snapshot…</button></div></section>
   <section class="glass pad2 stack"><span class="lbl">Data</span>
-    <div class="row"><button class="btn" data-a="export">Export event (aldrich.program/v1)</button><button class="btn" data-a="import">Import event…</button><button class="btn" data-a="feed-sync">Pull new signups</button></div>
+    <div class="row"><button class="btn" data-a="export">Export event (aldrich.program/v1)</button><button class="btn" data-a="import">Import event…</button><button class="btn" data-a="feed-sync">Sync Events signups</button></div>
     <p class="small mute" style="margin:0">Data layer: <b>${S.adapter.demo ? 'Demo (this browser only)' : 'Live database'}</b>. Clock: <b>${d.clock.mode === 'live' ? 'real time' : 'demo clock'}</b> <button class="btn sm" data-a="clock-mode">${d.clock.mode === 'live' ? 'Use demo clock' : 'Use real clock'}</button></p></section>
   <section class="glass pad2 stack"><span class="lbl">Build the schedule</span><p class="small mute" style="margin:0">${d.games.length ? `${d.games.filter(E.isPool).length} pool games are scheduled for ${d.teams.filter(E.active).length} teams.` : `No schedule yet. ${d.teams.filter(E.active).length} teams on the list.`} Building makes pools of 4 (snake-seeded by rating), 3 games per team, refs and the playoff bracket for both divisions.</p>
     <button class="btn ${d.games.length ? '' : 'gold'}" data-a="build-all">${d.games.length ? 'Rebuild everything from the team list…' : 'Build pools & schedule'}</button></section>
@@ -1991,6 +2048,15 @@ U.on['court-count'] = async ds => {
     d.settings.courtsDown = d.settings.courtsDown.filter(c => c <= n);
     if (!locked) { d.settings.slotMin = n === 8 ? 16 : 18; U.reflow(d); }
   }, { area: 'settings' });
+};
+U.on['staff-pin'] = async () => {
+  const answer = await U.prompt('Staff desk PIN', '<label class="f"><span>Four-digit PIN</span><input name="pin" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="off" required></label>', 'Save PIN');
+  if (!answer) return;
+  if (!/^\d{4}$/.test(answer.pin)) return U.toast('Enter exactly four digits.', true);
+  try {
+    await S.adapter.setStaffPin(answer.pin);
+    U.toast('Staff PIN saved. Share it with the desk workers.');
+  } catch (e) { U.toast(e.message, true); }
 };
 U.on.code = async ds => {
   const o = await U.prompt(`New ${ds.k} code`, '<label class="f"><span>4 digits</span><input name="c" inputmode="numeric" maxlength="4"></label>', 'Change code');
@@ -2129,11 +2195,12 @@ const todayISO = () => { const x = new Date(); return x.getFullYear() + '-' + St
 U.lockReason = d => {
   if (d.settings.poolsLocked) return 'You locked the pools.';
   if (d.games.some(g => E.isPool(g) && (E.done(g) || (g.reports && g.reports.length)))) return 'Scores are in, so courts already posted stay put.';
+  if (!d.games.some(E.isPool) && !d.scheduleBuiltAt) return '';
   const live = !d.clock || d.clock.mode !== 'demo', day = (d.meta && d.meta.date) || '';
   if (live && day && todayISO() < day) return '';
   if (live && day && todayISO() > day) return 'The event day has passed.';
   const c = d.clock || {}, now = c.mode === 'demo' ? c.base + (c.paused ? 0 : (Date.now() - c.at) / 60000) : S.now();
-  if (now >= d.settings.startMin - 15) return 'Pools lock themselves at 11:45 on the day so posted courts stay put.';
+  if (now >= d.settings.startMin - 15) return `Pools lock at ${E.clock(d.settings.startMin - 15)} so posted courts stay put.`;
   return '';
 };
 U.locked = d => !!U.lockReason(d);
@@ -2179,6 +2246,13 @@ U.on['pools-lock'] = async () => {
 };
 
 /* ---------- signup feed: pulled by hand or automatically every minute ---------- */
+const normalizedName = name => String(name || '').trim().toLowerCase().replace(/\s+/g, ' ');
+const pairKey = players => JSON.stringify(players.map(p => normalizedName(p.name)).sort());
+const matchingLegacyTeam = (doc, registration) => doc.teams.find(team =>
+  (!team.regId || /^(WALKUP|IMPORT-XMAS-)/.test(team.regId)) &&
+  normalizedName(team.name) === normalizedName(registration.teamName) &&
+  pairKey(team.players) === pairKey(registration.players || [])
+);
 U.syncFeed = async auto => {
   if (U.syncing) return; U.syncing = true;
   try {
@@ -2188,21 +2262,39 @@ U.syncFeed = async auto => {
     ui.feedAt = Date.now();
     const d = D(), locked = U.locked(d), byReg = new Map(d.teams.filter(t => t.regId).map(t => [t.regId, t]));
     const divOf = r => /comp/i.test(r.division) ? 'comp' : 'casual';
-    const isNew = (doc, r) => r && r.registrationId && !doc.teams.some(t => t.regId === r.registrationId) && !doc.teams.some(t => t.name.trim().toLowerCase() === String(r.teamName || '').trim().toLowerCase());
+    const linkable = (doc, r) => r.registrationId && !doc.teams.some(t => t.regId === r.registrationId) && matchingLegacyTeam(doc, r);
+    const isNew = (doc, r) => r.registrationId && !doc.teams.some(t => t.regId === r.registrationId) && !matchingLegacyTeam(doc, r);
     const fresh = feed.filter(r => isNew(d, r));
+    const links = feed.filter(r => linkable(d, r));
     const flagsChange = feed.filter(r => { const t = byReg.get(r.registrationId); if (!t) return false; if (r.paid && !t.checkin.paid) return true; return (r.players || []).some((p, i) => { const tp = t.players[i]; return tp && (((r.boxWaiver || [])[i] && !tp.boxWaiver) || ((r.aldrichWaiver || [])[i] && !tp.aldrichWaiver) || ((r.guardianSigned || [])[i] && !tp.guardian)); }); });
     const divChange = locked ? [] : feed.filter(r => { const t = byReg.get(r.registrationId); return t && E.active(t) && !t.divByDesk && divOf(r) !== t.div; });
     ui.feedMissing = d.teams.filter(t => t.regId && !/^(WALKUP|IMPORT-XMAS-)/.test(t.regId) && t.status !== 'dropped' && !feed.some(r => r.registrationId === t.regId)).map(t => t.id);
-    if (!fresh.length && !flagsChange.length && !divChange.length) { if (!auto) U.toast(`Signups are up to date (${feed.length} in the feed).`); else if (ui.adminTab === 'live') U.render(); return; }
-    if (!auto && !await U.confirm('Pull from signup feed', `${feed.length} registrations in the feed.<br><b>${fresh.length} new team${fresh.length === 1 ? '' : 's'}</b>${divChange.length ? `, ${divChange.length} changed division` : ''}${flagsChange.length ? `, ${flagsChange.length} with new payment or waiver info` : ''}.<br><br>${locked ? `Pools are locked (${esc(U.lockReason(d))}) New teams will <b>wait on the Live tab</b> until you add them to pools.` : 'Pools and the schedule will <b>rebuild automatically</b> to fit them.'}`, 'Pull signups')) return;
+    if (!fresh.length && !links.length && !flagsChange.length && !divChange.length) { if (!auto) U.toast(`Signups are up to date (${feed.length} in the feed).`); else if (ui.adminTab === 'live') U.render(); return; }
+    const scheduleNote = fresh.length || divChange.length
+      ? locked ? `Pools are locked (${esc(U.lockReason(d))}) New teams will <b>wait on the Live tab</b> until you add them to pools.`
+        : 'Pools and the schedule will <b>rebuild automatically</b> to fit them.'
+      : 'Existing teams keep their PINs and court assignments.';
+    if (!auto && !await U.confirm('Sync Events signups', `${feed.length} registrations in the feed.<br><b>${fresh.length} new team${fresh.length === 1 ? '' : 's'}</b>${links.length ? `, ${links.length} linked to existing teams` : ''}${divChange.length ? `, ${divChange.length} changed division` : ''}${flagsChange.length ? `, ${flagsChange.length} with new payment or waiver info` : ''}.<br><br>${scheduleNote}`, 'Sync teams')) return;
     let added = [];
     const ok = await U.run(`Signup feed: ${fresh.length} new${divChange.length ? `, ${divChange.length} moved` : ''}${flagsChange.length ? `, ${flagsChange.length} updated` : ''}${auto ? ' (automatic)' : ''}`, d => {
       const lk = U.locked(d), pins = new Set(d.teams.map(t => t.pin));
       flagsChange.forEach(r => { const t = d.teams.find(x => x.regId === r.registrationId); if (!t) return; if (r.paid) t.checkin.paid = true; (r.players || []).forEach((p, i) => { const tp = t.players[i]; if (!tp) return; if ((r.boxWaiver || [])[i]) tp.boxWaiver = true; if ((r.aldrichWaiver || [])[i]) tp.aldrichWaiver = true; if ((r.guardianSigned || [])[i]) tp.guardian = true; }); });
       if (!lk) divChange.forEach(r => { const t = d.teams.find(x => x.regId === r.registrationId); if (t) t.div = divOf(r); });
-      added = feed.filter(r => isNew(d, r)).map(r => { const t = root.Demo.teamFromReg(r, E.uid('t'), pins); if (lk) t.status = 'waiting'; d.teams.push(t); return t.name; });
+      added = [];
+      for (const r of feed) {
+        const existing = linkable(d, r);
+        if (existing) {
+          existing.regId = r.registrationId;
+          if (!existing.email) existing.email = r.email || '';
+        } else if (isNew(d, r)) {
+          const t = root.Demo.teamFromReg(r, E.uid('t'), pins);
+          if (lk) t.status = 'waiting';
+          d.teams.push(t);
+          added.push(t.name);
+        }
+      }
       d.feedSyncedAt = Date.now();
-      if (!lk) U.reflow(d);
+      if (!lk && (added.length || divChange.length)) U.reflow(d);
     }, { area: 'teams' });
     if (ok && added.length) U.toast(locked ? `${added.length} new signup${added.length > 1 ? 's' : ''} waiting on the Live tab` : `${added.length} new team${added.length > 1 ? 's' : ''} added. Pools and schedule updated.`);
   } finally { U.syncing = false; }
@@ -2297,14 +2389,15 @@ const E = root.E, S = root.Store, U = root.U, esc = U.esc, ui = U.ui, D = U.D;
 
 U.views.login = () => {
   const d = D(), s = S.session();
-  if (s && s.role === 'team') { location.hash = '#team-' + s.teamId; return ''; }
+  if (s && s.role === 'team') { location.replace(U.teamHref()); return ''; }
   const q = ui.lq || '';
   const list = d.teams.filter(t => E.active(t) && (!q || (t.name + ' ' + t.players.map(p => p.name).join(' ')).toLowerCase().includes(q.toLowerCase()))).sort((a, b) => a.name.localeCompare(b.name));
   const pick = ui.pick && E.team(d, ui.pick);
-  return U.topbar('Team sign in') + `<main class="wrap" style="max-width:520px;padding-top:26px"><div class="glass pad2 stack">
+  return U.topbar('Team sign in') + `<main class="wrap" ${pick ? 'data-hold' : ''} style="max-width:520px;padding-top:26px"><div class="glass pad2 stack">
   <div class="lbl">I'm a team</div><h2>${pick ? esc(pick.name) : 'Find your team'}</h2>
   ${pick ? `<p class="mute" style="margin:0">${pick.players.map(p => esc(p.name)).join(' & ')} · ${E.DIVNAME[pick.div]}</p>
-    <label class="f"><span>Your team's 4-digit PIN (both partners share it)</span><input id="team-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="one-time-code" style="font:800 34px var(--mono);letter-spacing:.4em;text-align:center"></label>
+    <label class="f"><span>Your team's 4-digit PIN (both partners share it)</span><input id="team-pin" type="password" inputmode="none" pattern="[0-9]*" maxlength="4" autocomplete="one-time-code" style="font:800 34px var(--mono);letter-spacing:.4em;text-align:center"></label>
+    ${U.pinKeypad('team-key', 'Team PIN keypad')}
     <div id="pin-msg" class="flag small" role="status"></div>
     <button class="btn gold big" data-a="team-login">Sign in</button><button class="btn ghost" data-a="team-pick" data-id="">Not your team? Pick again</button>
     <p class="tiny faint" style="margin:0">Lost your PIN? Ask Santa at the front desk.</p>`
@@ -2313,17 +2406,44 @@ U.views.login = () => {
   </div></main>` + U.footer();
 };
 U.on.lq = v => { ui.lq = v; U.render(); };
-U.on['team-pick'] = ds => { ui.pick = ds.id || null; U.render(); document.getElementById(ui.pick ? 'team-pin' : 'team-q')?.focus(); };
+U.on['team-pick'] = ds => {
+  if (ui.teamPinPending) return;
+  ui.pick = ds.id || null;
+  U.render();
+  document.getElementById(ui.pick ? 'team-pin' : 'team-q')?.focus();
+};
+U.on['team-key'] = ({ k }) => {
+  const input = document.getElementById('team-pin');
+  if (!input || ui.teamPinPending) return;
+  if (k === 'clear') input.value = '';
+  else if (k === 'back') input.value = input.value.slice(0, -1);
+  else if (/^\d$/.test(k) && input.value.length < 4) input.value += k;
+  document.getElementById('pin-msg').textContent = '';
+  if (/^\d{4}$/.test(input.value)) void U.on['team-login']();
+};
 U.on['team-login'] = async () => {
-  const pin = document.getElementById('team-pin').value.trim(), msg = document.getElementById('pin-msg');
+  const input = document.getElementById('team-pin');
+  if (!input || ui.teamPinPending) return;
+  const pin = input.value.trim(), msg = document.getElementById('pin-msg'), id = ui.pick;
   if (!/^\d{4}$/.test(pin)) { msg.textContent = 'The PIN is 4 digits.'; return; }
-  let r; try { r = await S.verify('team', ui.pick, pin); } catch (e) { msg.textContent = e.message; return; }
-  if (r.locked) { msg.textContent = `Too many wrong tries. Locked until ${U.time(r.until)}. Ask the front desk if you need help.`; return; }
-  if (!r.ok) { msg.textContent = r.left == null ? 'This team is not ready for PIN sign-in. Ask the desk.' : `That PIN didn't match. ${r.left} tries left.`; return; }
-  try { await S.refreshSession({ role: 'team', teamId: ui.pick, token: r.token }); }
-  catch (e) { msg.textContent = e.message; return; }
-  const id = ui.pick; ui.pick = null; ui.lq = '';
-  location.hash = '#team-' + id;
+  ui.teamPinPending = true;
+  input.disabled = true;
+  try {
+    const r = await S.verify('team', id, pin);
+    if (U.route().name !== 'login' || ui.pick !== id) return;
+    if (r.locked) { msg.textContent = `Too many wrong tries. Locked until ${U.time(r.until)}. Ask the front desk if you need help.`; return; }
+    if (!r.ok) { msg.textContent = r.left == null ? 'This team is not ready for PIN sign-in. Ask the desk.' : `That PIN didn't match. ${r.left} tries left.`; return; }
+    await S.refreshSession({ role: 'team', teamId: id, token: r.token });
+    if (U.route().name !== 'login' || ui.pick !== id) return;
+    ui.pick = null; ui.lq = '';
+    location.replace(U.teamHref());
+  } catch (e) {
+    msg.textContent = e.message;
+  } finally {
+    input.value = '';
+    input.disabled = false;
+    ui.teamPinPending = false;
+  }
 };
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'team-pin') U.on['team-login'](); });
 })(window);
@@ -2384,7 +2504,7 @@ U.views.live = () => {
     <div class="flyer-date">${esc(dateLine(d.meta.date))}</div>
     <div class="flyer-divs"><span class="divword comp">Competitive</span><span class="or">or</span><span class="divword casual">Casual</span></div>
     <span class="pill ok" style="margin-top:4px"><span class="dot"></span>${esc(cr.label)}</span>
-    <div class="row hero-cta">${gw}<a class="btn gold big" href="#login">I'm a team</a></div></section>
+    <div class="row hero-cta">${gw}<a class="btn gold big" href="${U.teamHref()}">I'm a team</a></div></section>
   <section class="glass hero-find stack" style="margin-top:18px"><label class="f"><span>Find my team</span><input id="find-q" type="search" placeholder="Team name or your name" value="${esc(q)}" data-in="fq" autocomplete="off" style="font-size:20px;min-height:56px"></label>
     ${hits.map(t => `<div class="stack"><a href="#team-${t.id}" class="row" style="text-decoration:none;color:inherit">${U.av(t)}<b style="font-size:18px">${esc(t.name)}</b>${U.divPill(t.div)}<span class="small mute">${t.players.map(p => esc(p.name)).join(' & ')}</span></a>${U.nextCard(d, t, now, true)}</div>`).join('<hr>')}
     ${q.trim().length >= 2 && !hits.length ? '<p class="mute">No team matches that. Try part of a name.</p>' : ''}</section>
@@ -2407,12 +2527,26 @@ U.pubTabs.schedule = (d, now) => {
   const keyOf = g => E.isPool(g) ? 'Round ' + g.round : E.roundName(g);
   games.forEach(g => { const k = keyOf(g); let r = rounds.find(x => x.k === k); if (!r) rounds.push(r = { k, t: g.time, gs: [] }); r.gs.push(g); });
   rounds.sort((a, b) => a.t - b.t);
-  const live = rounds.findIndex(r => r.gs.some(g => !E.done(g)));
-  return `<section class="glass pad"><span class="lbl">Courts right now</span><div class="pc-grid">${E.courtsFor(d).map(c => { const cs = E.courtState(d, c, now), k = cs.cur ? cs.cur.div : E.courtDiv(d, c); return `<div class="pc"><div class="pc-h"><b>Court ${c}</b>${k === 'flex' ? '<span class="pill">Shared</span>' : U.divPill(k)}</div>${U.courtGraphic ? U.courtGraphic(cs.cur) : ''}</div>`; }).join('')}</div></section>
-  ${rounds.map((r, i) => `<details class="glass pad" style="margin-top:10px" ${i >= live && i <= live + 1 ? 'open' : ''}><summary class="row between" style="cursor:pointer;list-style:none"><h3>${esc(r.k)}</h3><span class="pill ${i < live ? 'gold' : i === live ? 'ok' : ''}">${i < live ? 'Done' : i === live ? 'In progress' : 'Coming up'}</span></summary>
-  <div style="margin-top:10px">${r.gs.sort((a, b) => a.court - b.court).map(g => { const w = E.winner(g); return `<div class="game"><div class="court">CT<b>${esc(g.court)}</b></div><div><div class="vs"><span class="${w === g.a ? 'w' : ''}">${esc(g.a ? U.tname(g.a) : E.srcLabel(g.srcA, g.div))}</span><i>vs</i><span class="${w === g.b ? 'w' : ''}">${esc(g.b ? U.tname(g.b) : E.srcLabel(g.srcB, g.div))}</span></div><div class="small mute">${U.divPill(g.div)}${g.ref ? ' Ref: ' + esc(U.tname(g.ref)) : ''}</div></div><span class="status">${E.done(g) ? esc(E.scoreText(g)) + (g.status === 'forfeit' ? ' FF' : '') : ''}</span></div>`; }).join('')}</div></details>`).join('')}`;
+  const currentRound = rounds.findIndex(r => r.gs.some(g => E.inCourtSlot(d, g, now)));
+  const nextRound = rounds.findIndex(r => r.gs.some(g => E.unplayed(g) && g.time > now));
+  const activeRound = currentRound >= 0 ? currentRound : nextRound;
+  const courts = E.courtsFor(d).map(c => ({ c, ...E.courtState(d, c, now) }));
+  const showUpcoming = !courts.some(court => court.cur) && courts.some(court => court.next);
+  return `<section class="glass pad"><span class="lbl">${showUpcoming ? 'Courts up next' : 'Courts right now'}</span><div class="pc-grid">${courts.map(({ c, cur, next }) => { const g = showUpcoming ? next : cur, k = g ? g.div : E.courtDiv(d, c); return `<div class="pc"><div class="pc-h"><b>Court ${c}</b>${k === 'flex' ? '<span class="pill">Shared</span>' : U.divPill(k)}</div>${U.courtGraphic ? U.courtGraphic(g) : ''}</div>`; }).join('')}</div></section>
+  ${rounds.map((r, i) => {
+    const done = r.gs.every(E.done);
+    const status = done ? 'Done' : i === currentRound ? 'In progress' : i < activeRound ? 'Awaiting scores' : 'Coming up';
+    const expanded = ui.roundOpen?.get(r.k) ?? (activeRound >= 0 && i >= activeRound && i <= activeRound + 1);
+    return `<details class="glass pad" style="margin-top:10px" data-schedule-round="${esc(r.k)}" ${expanded ? 'open' : ''}><summary class="row between" style="cursor:pointer;list-style:none"><h3>${esc(r.k)}</h3><span class="pill ${done ? 'gold' : i === currentRound ? 'ok' : ''}">${status}</span></summary>
+  <div style="margin-top:10px">${r.gs.sort((a, b) => a.court - b.court).map(g => { const w = E.winner(g); return `<div class="game"><div class="court">CT<b>${esc(g.court)}</b></div><div><div class="vs"><span class="${w && w === g.a ? 'w' : ''}">${esc(g.a ? U.tname(g.a) : E.srcLabel(g.srcA, g.div))}</span><i>vs</i><span class="${w && w === g.b ? 'w' : ''}">${esc(g.b ? U.tname(g.b) : E.srcLabel(g.srcB, g.div))}</span></div><div class="small mute">${U.divPill(g.div)}${g.ref ? ' Ref: ' + esc(U.tname(g.ref)) : ''}</div></div><span class="status">${E.done(g) ? esc(E.scoreText(g)) + (g.status === 'forfeit' ? ' FF' : '') : ''}</span></div>`; }).join('')}</div></details>`; }).join('')}`;
 };
-U.pubTabs.bracket = d => ['casual', 'comp'].map(div => `<section class="glass pad stack" style="margin-bottom:12px"><div class="row between"><h2>${E.DIVNAME[div]}</h2>${d.playoffs[div].advanced ? '<span class="pill ok">Seeded</span>' : '<span class="pill">Set after pool play</span>'}</div><div class="scroll">${U.bracketHTML(d, div)}</div></section>`).join('');
+document.addEventListener('click', event => {
+  const details = event.target.closest('summary')?.parentElement;
+  if (!details?.dataset.scheduleRound) return;
+  ui.roundOpen ||= new Map();
+  ui.roundOpen.set(details.dataset.scheduleRound, !details.open);
+});
+U.pubTabs.bracket = d => ['casual', 'comp'].map(div => `<section class="glass pad stack" style="margin-bottom:12px"><div class="row between"><h2>${E.DIVNAME[div]}</h2>${d.playoffs[div].advanced ? '<span class="pill ok">Seeded</span>' : '<span class="pill">Set after pool play</span>'}</div><div class="scroll" tabindex="0" role="region" aria-label="${E.DIVNAME[div]} playoff matchups">${U.bracketHTML(d, div)}</div></section>`).join('');
 U.pubTabs.giveaway = d => U.giveawayPublic ? U.giveawayPublic(d) : '<div class="glass pad2 mute">Giveaway details coming soon.</div>';
 
 /* ---------- TEAM PAGE / DASHBOARD ---------- */
@@ -2706,7 +2840,7 @@ U.on['cs-edit'] = async ds => {
    seconds (hidden otherwise so the TV stays clean). Esc does the same. Goes to the Desk for staff,
    the live page for everyone else. */
 (() => {
-  const isTV = () => /^#(tv|tvv|court|screen)-/.test(location.hash);
+  const isTV = () => /^#(tv|tvv|court|screen)(?:-|$)/.test(location.hash);
   const S = window.Store;
   const home = () => (S.role && ['admin', 'staff'].includes(S.role())) ? '#admin' : '#live';
   const exit = () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); location.hash = home(); };
@@ -2946,7 +3080,7 @@ U.on['gw-add'] = async ds => {
   if (!o) return;
   if (!o.name || !o.name.trim()) return U.toast('Add a name', true);
   if (!(+o.amount >= 1)) return U.toast('The minimum donation is $1', true);
-  U.run(`Giveaway entry: ${o.name.trim()} $${+o.amount}`, d => { d.giveaway.entries.push({ id: E.uid('G'), name: o.name.trim(), amount: +o.amount, teamId: t ? t.id : null, by: S.who(), at: Date.now() }); }, { area: 'giveaway' });
+  U.run(`Giveaway entry: ${o.name.trim()} $${+o.amount}`, d => { d.giveaway.entries.push({ id: E.uid('G'), name: o.name.trim(), amount: +o.amount, teamId: t ? t.id : null, by: S.who(), at: Date.now() }); }, { area: 'giveaway', action: S.staffAction({ type: 'giveaway-entry', name: o.name.trim(), amount: +o.amount, teamId: t?.id }) });
 };
 
 /* ---------- the draw ---------- */
@@ -3045,7 +3179,7 @@ U.on['ff-add'] = async () => {
   if (!o.name || !o.name.trim()) return U.toast('Add a name', true);
   if (!(+o.amount > 0)) return U.toast('Add how much they paid', true);
   const n = Math.max(1, Math.round(+o.tickets || 1));
-  U.run(`50/50 sale: ${o.name.trim()} $${+o.amount} (${n} ticket${n === 1 ? '' : 's'})`, d => { ensure(d).sales.push({ id: E.uid('F'), name: o.name.trim(), amount: +o.amount, tickets: n, nums: (o.nums || '').trim(), by: S.who(), at: Date.now() }); }, { area: 'fifty' });
+  U.run(`50/50 sale: ${o.name.trim()} $${+o.amount} (${n} ticket${n === 1 ? '' : 's'})`, d => { ensure(d).sales.push({ id: E.uid('F'), name: o.name.trim(), amount: +o.amount, tickets: n, nums: (o.nums || '').trim(), by: S.who(), at: Date.now() }); }, { area: 'fifty', action: S.staffAction({ type: 'raffle-sale', name: o.name.trim(), amount: +o.amount, tickets: n, nums: (o.nums || '').trim() }) });
 };
 U.on['ff-del'] = async ds => { const x = F(D()).sales.find(s => s.id === ds.id); if (x && await U.confirm('Remove this sale?', `${esc(x.name)}, ${U.money(x.amount)}. Undo is in the activity log.`, 'Remove', true)) U.run(`Removed 50/50 sale ${x.name}`, d => { ensure(d).sales = ensure(d).sales.filter(s => s.id !== ds.id); }, { area: 'fifty' }); };
 U.on['ff-csv'] = () => { const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"'; U.download('XMAS-PB-2026-5050.csv', [['Name', 'Paid', 'Tickets', 'Ticket numbers', 'Logged by', 'Time']].concat(F(D()).sales.map(x => [x.name, x.amount, x.tickets, x.nums, x.by, new Date(x.at).toLocaleTimeString()])).map(r => r.map(q).join(',')).join('\n'), 'text/csv'); };
@@ -3225,7 +3359,7 @@ U.views.team = id => {
   }
   return html;
 };
-U.on['wv-open'] = ds => { ui.wvForce = ds.id; U.render(); };
+U.on['wv-open'] = ds => { ui.wvForce = ds.id; U.render(); scrollTo(0, 0); };
 U.on['wv-view'] = ds => { const t = E.team(D(), ds.id), p = t && t.players[+ds.i]; if (!p || !p.waiverSig) return; U.modal(`<h3 style="margin:0">${esc(p.waiverSig.name)}</h3><p class="mute small" style="margin:6px 0">Signed for ${esc(t.name)} · ${new Date(p.waiverSig.at).toLocaleString()} · ${esc(p.waiverSig.v)}${p.waiverSig.guardian ? ' · Parent/guardian' : ''}</p><img alt="Signature" src="${p.waiverSig.img}" style="width:100%;background:#fff;border-radius:10px"><div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn" data-m="cancel">Close</button></div>`); };
 })(window);
 </script>
@@ -3539,7 +3673,7 @@ addEventListener('resize', () => { document.querySelectorAll('.cr[data-fit]').fo
 'use strict';
 const E = root.E, S = root.Store, U = root.U, esc = U.esc, D = U.D;
 
-const bar = (title, extra) => `<div class="noprint wrap" style="padding-top:14px"><div class="glass pad row between"><div><span class="lbl">Paper backup</span><h2>${title}</h2></div><div class="row">${extra || ''}<button class="btn gold" data-a="do-print">Print</button><a class="btn" href="#${S.can('desk') ? 'admin' : 'live'}">Back</a></div></div><p class="small mute">Printed ${new Date().toLocaleString()} · prints in landscape. If the Print button does nothing here, use your browser's own Print (Ctrl/Cmd + P).</p></div>`;
+const bar = (title, extra) => `<div class="noprint wrap" style="padding-top:14px"><div class="glass pad row between"><div><span class="lbl">Paper backup</span><h2>${title}</h2></div><div class="row">${extra || ''}<button class="btn gold" data-a="do-print">Print</button><button class="btn" type="button" data-a="go-back">Back</button></div></div><p class="small mute">Printed ${new Date().toLocaleString()} · prints in landscape. If the Print button does nothing here, use your browser's own Print (Ctrl/Cmd + P).</p></div>`;
 U.on['do-print'] = () => { try { window.print(); } catch (e) { U.toast('Use your browser\'s Print command', true); } };
 
 U.views.print = () => {
@@ -3610,8 +3744,11 @@ const rerender = () => { if (pending || document.querySelector('[data-hold]')) r
   im.src = src;
 })();
 S.init().then(() => {
-
-  U.render();
+  const renderRoute = () => {
+    U.render();
+    if (['admin', 'door'].includes(U.route().name)) void U.on['site-desk']();
+  };
+  renderRoute();
   S.on((what, prev) => {
     if (what === 'doc' && U.onDocChange) U.onDocChange(prev);
     // don't yank a screen out from under someone typing
@@ -3619,7 +3756,14 @@ S.init().then(() => {
     if (what === 'doc' && ae && /INPUT|TEXTAREA|SELECT/.test(ae.tagName) && ae.type !== 'search' && !ae.closest('.modal')) { setTimeout(rerender, 1500); return; }
     rerender();
   });
-  let lastHash = location.hash; addEventListener('hashchange', () => { U.prevHash = lastHash; lastHash = location.hash; U.render(); scrollTo(0, 0); });
+  addEventListener('hashchange', () => {
+    if (document.getElementById('wv-sig')) {
+      U.ui.wvForce = null;
+      U.on['wv-clear']();
+    }
+    renderRoute();
+    scrollTo(0, 0);
+  });
   addEventListener('online', rerender); addEventListener('offline', rerender);
   setInterval(U.tick, 1000);
   setInterval(() => { if (!document.querySelector('.modal-bg')) rerender(); }, 20000);

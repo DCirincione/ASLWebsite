@@ -80,12 +80,11 @@ export function AccountSigninForm({ onSuccess, redirectTo }: AccountSigninFormPr
 
     setStatus({
       type: "success",
-      message: redirectTo === null ? "Signed in! Finish your event signup below." : "Signed in! Redirecting to your account...",
+      message: redirectTo === null ? "Signed in! Finish your event signup below." : "Signed in. Redirecting…",
     });
     onSuccess?.();
-    if (redirectTo !== null) {
-      router.push(redirectTo || "/account");
-    }
+    if (redirectTo) window.location.assign(redirectTo);
+    else if (redirectTo !== null) router.push("/account");
   };
 
   return (
